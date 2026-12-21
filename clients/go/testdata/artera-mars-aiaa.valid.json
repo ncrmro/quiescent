@@ -1,0 +1,270 @@
+{
+  "schema_version": "1.0.0",
+  "root": "Person:nicholas-romero",
+  "nodes": [
+    {
+      "id": "Person:nicholas-romero",
+      "type": "Person",
+      "label": "Nicholas Romero",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Person/nicholas-romero.md"
+      }
+    },
+    {
+      "id": "Person:shen-ge",
+      "type": "Person",
+      "label": "Shen Ge",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Person/shen-ge.md"
+      }
+    },
+    {
+      "id": "Person:heddin",
+      "type": "Person",
+      "label": "Heddin",
+      "properties": {
+        "note": "local AI/LLM setup in DeepWork days"
+      },
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Person/heddin.md"
+      }
+    },
+    {
+      "id": "Person:raphael",
+      "type": "Person",
+      "label": "Raphael",
+      "properties": {
+        "note": "known through Shen Ge; recommended NASA Trick"
+      },
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Person/raphael.md"
+      }
+    },
+    {
+      "id": "Organization:artera",
+      "type": "Organization",
+      "label": "Artera",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/artera.md"
+      }
+    },
+    {
+      "id": "Organization:rice-university",
+      "type": "Organization",
+      "label": "Rice University",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/rice-university.md"
+      }
+    },
+    {
+      "id": "Organization:baker-institute",
+      "type": "Organization",
+      "label": "Baker Institute for Public Policy",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/baker-institute.md"
+      }
+    },
+    {
+      "id": "Relationship:nicholas-romero-shen-ge-baker-lecture",
+      "type": "Relationship",
+      "label": "Rice Becoming Martian Meeting",
+      "properties": {
+        "kind": "meeting",
+        "date": "2026-02-19"
+      },
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md"
+      }
+    },
+    {
+      "id": "Event:becoming-martian-2026-02-19",
+      "type": "Event",
+      "label": "Becoming Martian Civic Scientist Lecture",
+      "properties": {
+        "date": "2026-02-19",
+        "url": "https://www.bakerinstitute.org/event/civic-scientist-lecture-series-becoming-martian-scott-solomon"
+      },
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md"
+      }
+    },
+    {
+      "id": "Paper:artera-2026-aiaa-v2",
+      "type": "Paper",
+      "label": "2026 AIAA Spacecraft Recovery Paper",
+      "properties": {
+        "repo": "artera/2026-aiaa-v2",
+        "url": "https://pages.ncrmro.com/artera-2026-aiaa-v2-papers/",
+        "status": "active"
+      },
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/artera.md"
+      }
+    },
+    {
+      "id": "ResearchQuestion:rq-0003",
+      "type": "ResearchQuestion",
+      "label": "RQ-0003 AIAA Spacecraft Recovery Prior Art",
+      "properties": {
+        "repo": "ncrmro/research",
+        "url": "https://git.ncrmro.com/ncrmro/research/issues/3"
+      },
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/artera.md"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "Relationship:nicholas-romero-shen-ge-baker-lecture",
+      "to": "Person:nicholas-romero",
+      "type": "Participant",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md"
+      }
+    },
+    {
+      "id": "e2",
+      "from": "Relationship:nicholas-romero-shen-ge-baker-lecture",
+      "to": "Person:shen-ge",
+      "type": "Participant",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md"
+      }
+    },
+    {
+      "id": "e3",
+      "from": "Relationship:nicholas-romero-shen-ge-baker-lecture",
+      "to": "Person:heddin",
+      "type": "Participant",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md"
+      }
+    },
+    {
+      "id": "e4",
+      "from": "Relationship:nicholas-romero-shen-ge-baker-lecture",
+      "to": "Organization:rice-university",
+      "type": "InOrganization",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md"
+      }
+    },
+    {
+      "id": "e5",
+      "from": "Relationship:nicholas-romero-shen-ge-baker-lecture",
+      "to": "Organization:baker-institute",
+      "type": "HostedBy",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md"
+      }
+    },
+    {
+      "id": "e6",
+      "from": "Relationship:nicholas-romero-shen-ge-baker-lecture",
+      "to": "Event:becoming-martian-2026-02-19",
+      "type": "AboutEvent",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md"
+      }
+    },
+    {
+      "id": "e7",
+      "from": "Paper:artera-2026-aiaa-v2",
+      "to": "Organization:artera",
+      "type": "PublishedBy",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/artera.md"
+      }
+    },
+    {
+      "id": "e8",
+      "from": "Paper:artera-2026-aiaa-v2",
+      "to": "ResearchQuestion:rq-0003",
+      "type": "TracksResearch",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/artera.md"
+      }
+    },
+    {
+      "id": "e9",
+      "from": "Person:raphael",
+      "to": "Paper:artera-2026-aiaa-v2",
+      "type": "RecommendedToolFor",
+      "properties": {
+        "tool": "NASA Trick",
+        "acknowledgment_status": "proposed"
+      },
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Person/raphael.md"
+      }
+    },
+    {
+      "id": "e10",
+      "from": "Person:shen-ge",
+      "to": "Paper:artera-2026-aiaa-v2",
+      "type": "WaitingToRead",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/artera.md"
+      }
+    },
+    {
+      "id": "e11",
+      "from": "Person:raphael",
+      "to": "Paper:artera-2026-aiaa-v2",
+      "type": "WaitingToRead",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/artera.md"
+      }
+    },
+    {
+      "id": "e12",
+      "from": "Person:heddin",
+      "to": "Paper:artera-2026-aiaa-v2",
+      "type": "WaitingToRead",
+      "properties": {},
+      "provenance": {
+        "repo": "ncrmro/wiki",
+        "path": "Organization/artera.md"
+      }
+    }
+  ]
+}

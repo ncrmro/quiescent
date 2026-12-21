@@ -1,0 +1,1370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiescent Graph Explorer — Offline Client</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --border: #dfe3ea;
+      --border-strong: #c7ceda;
+      --text: #161b22;
+      --text-muted: #59636e;
+      --accent: #0969da;
+      --accent-soft: #ddf4ff;
+      --ok: #1a7f37;
+      --warn: #9a6700;
+      --err: #cf222e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--sans);
+      color: var(--text);
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: 52px 1fr;
+      height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .brand {
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-left: 6px;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      border-color: #a7f3d0;
+      background: #ecfdf5;
+      color: var(--ok);
+    }
+
+    .pill.err {
+      border-color: #fecaca;
+      background: #fef2f2;
+      color: var(--err);
+    }
+
+    .spacer { flex: 1; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .file-btn {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover, .file-btn:hover {
+      background: var(--surface-alt);
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .seg button {
+      border: 0;
+      border-radius: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .seg button:last-child { border-right: 0; }
+
+    main {
+      display: grid;
+      grid-template-columns: 290px 1fr 340px;
+      height: 100%;
+      min-height: 0;
+    }
+
+    aside {
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    aside.left { border-right: 1px solid var(--border); }
+    aside.right { border-left: 1px solid var(--border); }
+
+    .panel-section {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    input[type="search"], select {
+      width: 100%;
+      padding: 7px 10px;
+      font-size: 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="search"]:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.12);
+    }
+
+    .search-meta {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .results {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .result-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+
+    .result-item:hover { background: var(--surface-alt); }
+    .result-item.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .result-label {
+      font-size: 13px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result-score {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .result-id {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f3f5f8 100%);
+      overflow: hidden;
+    }
+
+    svg#graph {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      user-select: none;
+    }
+
+    svg#graph:active { cursor: grabbing; }
+
+    .edge-line {
+      stroke: #9aa4b2;
+      stroke-width: 1.5;
+      fill: none;
+      transition: stroke 0.15s, stroke-opacity 0.15s;
+    }
+
+    .edge-line.dim { stroke-opacity: 0.2; }
+    .edge-line.hi { stroke: var(--accent); stroke-width: 2.2; }
+
+    .edge-label {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      fill: #59636e;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .edge-label.dim { opacity: 0.2; }
+
+    .node-group { cursor: pointer; }
+    .node-group.dim { opacity: 0.25; }
+
+    .node-circle {
+      stroke: #ffffff;
+      stroke-width: 2.5;
+      transition: r 0.12s;
+    }
+
+    .node-group.selected .node-circle {
+      stroke: var(--text);
+      stroke-width: 3;
+    }
+
+    .node-text {
+      font-size: 11.5px;
+      font-weight: 500;
+      fill: var(--text);
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .legend {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      backdrop-filter: blur(4px);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .hop-controls {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .node-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 8px 0 4px 0;
+    }
+
+    .node-id-mono {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+
+    .kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+
+    .kv-table th, .kv-table td {
+      text-align: left;
+      padding: 5px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .kv-table th {
+      color: var(--text-muted);
+      font-weight: 500;
+      width: 34%;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .kv-table td { word-break: break-word; }
+
+    .edge-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      background: var(--surface);
+    }
+
+    .edge-chip:hover { background: var(--surface-alt); }
+
+    .edge-chip .rel {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--accent);
+    }
+
+    pre.md-preview {
+      margin: 0;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f8f9fb;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #24292f;
+    }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 105, 218, 0.12);
+      border: 3px dashed var(--accent);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent);
+      backdrop-filter: blur(2px);
+    }
+
+    .drop-overlay.active { display: flex; }
+
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 240px 1fr 290px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="drop-overlay" id="dropOverlay">Drop graph.json to load into Quiescent Explorer</div>
+
+  <div class="app">
+    <header>
+      <div class="brand">Quiescent Graph <span>Offline Client</span></div>
+      <span class="pill ok" id="statusPill">schema 1.0.0 · 11 nodes · 12 edges</span>
+      <div class="spacer"></div>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Layout mode">
+          <button id="btnForce" class="active" title="Force-directed layout (settles with zero idle spin)">Force</button>
+          <button id="btnRadial" title="Concentric BFS radial rings from selected node">Radial</button>
+        </div>
+        <button id="btnResetView" title="Reset pan & zoom">Fit</button>
+        <label class="file-btn" title="Load any graph.json exported by qgraph scan">
+          Load graph.json
+          <input type="file" id="fileInput" accept=".json,application/json" hidden />
+        </label>
+        <button id="btnDemo" title="Reload frozen Artera/Mars/AIAA fixture">Demo</button>
+      </div>
+    </header>
+
+    <main>
+      <aside class="left">
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>Hybrid Search</span>
+            <span id="embedModeBadge" style="font-family:var(--mono);font-weight:400;">local-vec</span>
+          </div>
+          <input id="searchInput" type="search" placeholder="Search nodes (lexical + cosine)..." autocomplete="off" />
+          <div class="search-meta">
+            <span id="resultCount">11 nodes</span>
+            <span id="searchHint">trigram+token cosine</span>
+          </div>
+        </div>
+        <div class="results" id="resultsList"></div>
+      </aside>
+
+      <section class="canvas-wrap" id="canvasWrap">
+        <svg id="graph" viewBox="0 0 900 620" aria-label="Ontology graph visualization">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="21" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#9aa4b2"></path>
+            </marker>
+            <marker id="arrow-hi" viewBox="0 0 10 10" refX="21" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#0969da"></path>
+            </marker>
+          </defs>
+          <g id="viewport">
+            <g id="edgesLayer"></g>
+            <g id="nodesLayer"></g>
+          </g>
+        </svg>
+
+        <div class="legend" id="legend"></div>
+
+        <div class="hop-controls">
+          <label for="hopSelect">BFS Neighborhood:</label>
+          <select id="hopSelect" style="width:auto;padding:3px 6px;font-size:11px;">
+            <option value="-1" selected>All nodes</option>
+            <option value="1">1 hop</option>
+            <option value="2">2 hops</option>
+            <option value="3">3 hops</option>
+          </select>
+        </div>
+      </section>
+
+      <aside class="right">
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>Node Inspector</span>
+            <button id="btnCopyMd" style="padding:2px 7px;font-size:11px;">Copy .md</button>
+          </div>
+        </div>
+        <div class="inspector-body" id="inspectorBody"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    // Frozen Artera / Mars / AIAA fixture (MinimalOntologyGraph 1.0.0)
+    const DEFAULT_GRAPH = {
+      "schema_version": "1.0.0",
+      "root": "Person:nicholas-romero",
+      "nodes": [
+        {
+          "id": "Person:nicholas-romero",
+          "type": "Person",
+          "label": "Nicholas Romero",
+          "properties": {},
+          "provenance": { "repo": "ncrmro/wiki", "path": "Person/nicholas-romero.md" }
+        },
+        {
+          "id": "Person:shen-ge",
+          "type": "Person",
+          "label": "Shen Ge",
+          "properties": {},
+          "provenance": { "repo": "ncrmro/wiki", "path": "Person/shen-ge.md" }
+        },
+        {
+          "id": "Person:heddin",
+          "type": "Person",
+          "label": "Heddin",
+          "properties": { "note": "local AI/LLM setup in DeepWork days" },
+          "provenance": { "repo": "ncrmro/wiki", "path": "Person/heddin.md" }
+        },
+        {
+          "id": "Person:raphael",
+          "type": "Person",
+          "label": "Raphael",
+          "properties": { "note": "known through Shen Ge; recommended NASA Trick" },
+          "provenance": { "repo": "ncrmro/wiki", "path": "Person/raphael.md" }
+        },
+        {
+          "id": "Organization:artera",
+          "type": "Organization",
+          "label": "Artera",
+          "properties": {},
+          "provenance": { "repo": "ncrmro/wiki", "path": "Organization/artera.md" }
+        },
+        {
+          "id": "Organization:rice-university",
+          "type": "Organization",
+          "label": "Rice University",
+          "properties": {},
+          "provenance": { "repo": "ncrmro/wiki", "path": "Organization/rice-university.md" }
+        },
+        {
+          "id": "Organization:baker-institute",
+          "type": "Organization",
+          "label": "Baker Institute for Public Policy",
+          "properties": {},
+          "provenance": { "repo": "ncrmro/wiki", "path": "Organization/baker-institute.md" }
+        },
+        {
+          "id": "Relationship:nicholas-romero-shen-ge-baker-lecture",
+          "type": "Relationship",
+          "label": "Rice Becoming Martian Meeting",
+          "properties": { "kind": "meeting", "date": "2026-02-19" },
+          "provenance": { "repo": "ncrmro/wiki", "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md" }
+        },
+        {
+          "id": "Event:becoming-martian-2026-02-19",
+          "type": "Event",
+          "label": "Becoming Martian Civic Scientist Lecture",
+          "properties": {
+            "date": "2026-02-19",
+            "url": "https://www.bakerinstitute.org/event/civic-scientist-lecture-series-becoming-martian-scott-solomon"
+          },
+          "provenance": { "repo": "ncrmro/wiki", "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md" }
+        },
+        {
+          "id": "Paper:artera-2026-aiaa-v2",
+          "type": "Paper",
+          "label": "2026 AIAA Spacecraft Recovery Paper",
+          "properties": {
+            "repo": "artera/2026-aiaa-v2",
+            "url": "https://pages.ncrmro.com/artera-2026-aiaa-v2-papers/",
+            "status": "active"
+          },
+          "provenance": { "repo": "ncrmro/wiki", "path": "Organization/artera.md" }
+        },
+        {
+          "id": "ResearchQuestion:rq-0003",
+          "type": "ResearchQuestion",
+          "label": "RQ-0003 AIAA Spacecraft Recovery Prior Art",
+          "properties": {
+            "repo": "ncrmro/research",
+            "url": "https://git.ncrmro.com/ncrmro/research/issues/3"
+          },
+          "provenance": { "repo": "ncrmro/wiki", "path": "Organization/artera.md" }
+        }
+      ],
+      "edges": [
+        { "id": "e1", "from": "Relationship:nicholas-romero-shen-ge-baker-lecture", "to": "Person:nicholas-romero", "type": "Participant", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md" } },
+        { "id": "e2", "from": "Relationship:nicholas-romero-shen-ge-baker-lecture", "to": "Person:shen-ge", "type": "Participant", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md" } },
+        { "id": "e3", "from": "Relationship:nicholas-romero-shen-ge-baker-lecture", "to": "Person:heddin", "type": "Participant", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md" } },
+        { "id": "e4", "from": "Relationship:nicholas-romero-shen-ge-baker-lecture", "to": "Organization:rice-university", "type": "InOrganization", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md" } },
+        { "id": "e5", "from": "Relationship:nicholas-romero-shen-ge-baker-lecture", "to": "Organization:baker-institute", "type": "HostedBy", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md" } },
+        { "id": "e6", "from": "Relationship:nicholas-romero-shen-ge-baker-lecture", "to": "Event:becoming-martian-2026-02-19", "type": "AboutEvent", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Relationship/nicholas-romero-shen-ge-baker-lecture.md" } },
+        { "id": "e7", "from": "Paper:artera-2026-aiaa-v2", "to": "Organization:artera", "type": "PublishedBy", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Organization/artera.md" } },
+        { "id": "e8", "from": "Paper:artera-2026-aiaa-v2", "to": "ResearchQuestion:rq-0003", "type": "TracksResearch", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Organization/artera.md" } },
+        { "id": "e9", "from": "Person:raphael", "to": "Paper:artera-2026-aiaa-v2", "type": "RecommendedToolFor", "properties": { "tool": "NASA Trick", "acknowledgment_status": "proposed" }, "provenance": { "repo": "ncrmro/wiki", "path": "Person/raphael.md" } },
+        { "id": "e10", "from": "Person:shen-ge", "to": "Paper:artera-2026-aiaa-v2", "type": "WaitingToRead", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Organization/artera.md" } },
+        { "id": "e11", "from": "Person:raphael", "to": "Paper:artera-2026-aiaa-v2", "type": "WaitingToRead", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Organization/artera.md" } },
+        { "id": "e12", "from": "Person:heddin", "to": "Paper:artera-2026-aiaa-v2", "type": "WaitingToRead", "properties": {}, "provenance": { "repo": "ncrmro/wiki", "path": "Organization/artera.md" } }
+      ]
+    };
+
+    const TYPE_COLORS = {
+      Person: "#2563eb",
+      Organization: "#0f766e",
+      Relationship: "#d97706",
+      Event: "#dc2626",
+      Paper: "#7c3aed",
+      ResearchQuestion: "#db2777"
+    };
+
+    function colorForType(type) {
+      if (TYPE_COLORS[type]) return TYPE_COLORS[type];
+      let h = 0;
+      for (let i = 0; i < type.length; i++) h = (h * 31 + type.charCodeAt(i)) % 360;
+      return `hsl(${h}, 55%, 45%)`;
+    }
+
+    // =========================================================================
+    // Vector Embedding Hook (Offline-First + Ready for Transformers.js / Agent Router)
+    // =========================================================================
+    // To enable neural embeddings later, replace or configure `window.QUIESCENT_EMBEDDER`:
+    //   - Transformers.js / WebGPU:
+    //       const extractor = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { device: "webgpu" });
+    //       window.QUIESCENT_EMBEDDER = async (text) => Array.from((await extractor(text, { pooling: "mean", normalize: true })).data);
+    //   - Agent Router /v1/embeddings:
+    //       window.QUIESCENT_EMBEDDER = async (text) => {
+    //         const res = await fetch("https://router.local/v1/embeddings", {
+    //           method: "POST",
+    //           headers: { "Content-Type": "application/json", "Authorization": "Bearer ..." },
+    //           body: JSON.stringify({ model: "text-embedding-3-small", input: text })
+    //         });
+    //         return (await res.json()).data[0].embedding;
+    //       };
+    const LOCAL_DIM = 256;
+
+    function localHashEmbed(text) {
+      const vec = new Float32Array(LOCAL_DIM);
+      const norm = String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (!norm) return vec;
+
+      const tokens = norm.split(/\s+/);
+      for (const tok of tokens) {
+        if (!tok) continue;
+        // Whole-token feature (weighted higher)
+        let h = 2166136261;
+        for (let i = 0; i < tok.length; i++) {
+          h ^= tok.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        vec[(h >>> 0) % LOCAL_DIM] += 2.0;
+
+        // Character trigrams for fuzzy morphological matching
+        const padded = `^${tok}$`;
+        for (let i = 0; i <= padded.length - 3; i++) {
+          let th = 2166136261;
+          for (let j = 0; j < 3; j++) {
+            th ^= padded.charCodeAt(i + j);
+            th = Math.imul(th, 16777619);
+          }
+          vec[(th >>> 0) % LOCAL_DIM] += 1.0;
+        }
+      }
+
+      let sumSq = 0;
+      for (let i = 0; i < LOCAL_DIM; i++) sumSq += vec[i] * vec[i];
+      const mag = Math.sqrt(sumSq);
+      if (mag > 0) {
+        for (let i = 0; i < LOCAL_DIM; i++) vec[i] /= mag;
+      }
+      return vec;
+    }
+
+    async function embedQuery(text) {
+      if (typeof window.QUIESCENT_EMBEDDER === "function") {
+        return await window.QUIESCENT_EMBEDDER(text);
+      }
+      return localHashEmbed(text);
+    }
+
+    function cosineSimilarity(a, b) {
+      if (!a || !b || a.length !== b.length) return 0;
+      let dot = 0;
+      for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+      return dot;
+    }
+
+    function nodeSearchText(node, edges) {
+      const props = Object.entries(node.properties || {}).map(([k, v]) => `${k} ${v}`).join(" ");
+      const rels = edges
+        .filter(e => e.from === node.id || e.to === node.id)
+        .map(e => `${e.type} ${Object.values(e.properties || {}).join(" ")}`)
+        .join(" ");
+      return `${node.label} ${node.id} ${node.type} ${props} ${node.text || ""} ${node.provenance?.path || ""} ${rels}`;
+    }
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      graph: null,
+      selectedId: null,
+      layout: "force", // "force" | "radial"
+      maxHops: -1,
+      positions: new Map(), // id -> { x, y }
+      vectors: new Map(),   // id -> Float32Array
+      searchTexts: new Map(),
+      transform: { x: 0, y: 0, k: 1 },
+      query: ""
+    };
+
+    const svg = document.getElementById("graph");
+    const viewport = document.getElementById("viewport");
+    const edgesLayer = document.getElementById("edgesLayer");
+    const nodesLayer = document.getElementById("nodesLayer");
+    const statusPill = document.getElementById("statusPill");
+    const resultsList = document.getElementById("resultsList");
+    const resultCount = document.getElementById("resultCount");
+    const inspectorBody = document.getElementById("inspectorBody");
+    const legend = document.getElementById("legend");
+    const searchInput = document.getElementById("searchInput");
+    const hopSelect = document.getElementById("hopSelect");
+
+    // =========================================================================
+    // Graph Loading & BFS
+    // =========================================================================
+    async function loadGraph(graphObj, sourceLabel = "demo") {
+      if (!graphObj || !Array.isArray(graphObj.nodes) || !Array.isArray(graphObj.edges)) {
+        statusPill.textContent = "Invalid graph.json (missing nodes/edges)";
+        statusPill.className = "pill err";
+        return;
+      }
+
+      state.graph = graphObj;
+      state.selectedId = graphObj.root || (graphObj.nodes[0] && graphObj.nodes[0].id) || null;
+      state.vectors.clear();
+      state.searchTexts.clear();
+
+      for (const n of graphObj.nodes) {
+        const text = nodeSearchText(n, graphObj.edges);
+        state.searchTexts.set(n.id, text.toLowerCase());
+        state.vectors.set(n.id, await embedQuery(text));
+      }
+
+      const ver = graphObj.schema_version || "custom";
+      statusPill.textContent = `${sourceLabel} · schema ${ver} · ${graphObj.nodes.length} nodes · ${graphObj.edges.length} edges`;
+      statusPill.className = "pill ok";
+
+      computeLayout();
+      resetTransform();
+      renderLegend();
+      renderGraph();
+      renderInspector();
+      await runSearch();
+    }
+
+    function computeBFS(seedId, maxHops) {
+      const adj = new Map();
+      for (const n of state.graph.nodes) adj.set(n.id, []);
+      for (const e of state.graph.edges) {
+        if (adj.has(e.from)) adj.get(e.from).push(e.to);
+        if (adj.has(e.to)) adj.get(e.to).push(e.from);
+      }
+      const hops = new Map();
+      if (!seedId || !adj.has(seedId)) return hops;
+      hops.set(seedId, 0);
+      const q = [seedId];
+      while (q.length) {
+        const curr = q.shift();
+        const d = hops.get(curr);
+        if (maxHops >= 0 && d >= maxHops) continue;
+        for (const nxt of adj.get(curr) || []) {
+          if (!hops.has(nxt)) {
+            hops.set(nxt, d + 1);
+            q.push(nxt);
+          }
+        }
+      }
+      return hops;
+    }
+
+    // =========================================================================
+    // Deterministic Layouts (Settled Force + Radial, Zero Idle Spin)
+    // =========================================================================
+    function computeLayout() {
+      const nodes = state.graph.nodes;
+      const edges = state.graph.edges;
+      const W = 900, H = 620, cx = W / 2, cy = H / 2;
+
+      if (state.layout === "radial") {
+        const centerId = state.selectedId || state.graph.root || nodes[0]?.id;
+        const hops = computeBFS(centerId, -1);
+        const rings = new Map();
+        let maxRing = 0;
+        for (const n of nodes) {
+          const r = hops.has(n.id) ? hops.get(n.id) : 4;
+          maxRing = Math.max(maxRing, r);
+          if (!rings.has(r)) rings.set(r, []);
+          rings.get(r).push(n.id);
+        }
+        for (const [ring, ids] of rings.entries()) {
+          if (ring === 0) {
+            state.positions.set(ids[0], { x: cx, y: cy });
+          } else {
+            const radius = Math.min(W, H) * 0.42 * (ring / Math.max(maxRing, 1));
+            ids.forEach((id, i) => {
+              const angle = (2 * Math.PI * i) / ids.length - Math.PI / 2;
+              state.positions.set(id, {
+                x: cx + Math.cos(angle) * radius,
+                y: cy + Math.sin(angle) * radius
+              });
+            });
+          }
+        }
+        return;
+      }
+
+      // Deterministic initial circle + 220 settled Fruchterman-Reingold iterations (no idle animation loop)
+      const pos = new Map();
+      const disp = new Map();
+      nodes.forEach((n, i) => {
+        const a = (2 * Math.PI * i) / Math.max(nodes.length, 1);
+        pos.set(n.id, { x: cx + Math.cos(a) * 190, y: cy + Math.sin(a) * 160 });
+        disp.set(n.id, { x: 0, y: 0 });
+      });
+
+      const area = W * H;
+      const k = Math.sqrt(area / Math.max(nodes.length, 1)) * 0.72;
+      let temp = 90;
+
+      for (let iter = 0; iter < 220; iter++) {
+        for (const n of nodes) {
+          const d = disp.get(n.id);
+          d.x = 0; d.y = 0;
+        }
+        // Repulsion
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const u = nodes[i].id, v = nodes[j].id;
+            const pu = pos.get(u), pv = pos.get(v);
+            let dx = pu.x - pv.x, dy = pu.y - pv.y;
+            const dist = Math.hypot(dx, dy) || 0.01;
+            const force = (k * k) / dist;
+            const fx = (dx / dist) * force;
+            const fy = (dy / dist) * force;
+            disp.get(u).x += fx; disp.get(u).y += fy;
+            disp.get(v).x -= fx; disp.get(v).y -= fy;
+          }
+        }
+        // Attraction
+        for (const e of edges) {
+          const pu = pos.get(e.from), pv = pos.get(e.to);
+          if (!pu || !pv) continue;
+          const dx = pu.x - pv.x, dy = pu.y - pv.y;
+          const dist = Math.hypot(dx, dy) || 0.01;
+          const force = (dist * dist) / k;
+          const fx = (dx / dist) * force;
+          const fy = (dy / dist) * force;
+          disp.get(e.from).x -= fx; disp.get(e.from).y -= fy;
+          disp.get(e.to).x += fx; disp.get(e.to).y += fy;
+        }
+        // Gentle center gravity + bounded displacement
+        for (const n of nodes) {
+          const p = pos.get(n.id), d = disp.get(n.id);
+          d.x += (cx - p.x) * 0.04;
+          d.y += (cy - p.y) * 0.04;
+          const mag = Math.hypot(d.x, d.y) || 0.01;
+          const step = Math.min(mag, temp);
+          p.x = Math.max(60, Math.min(W - 60, p.x + (d.x / mag) * step));
+          p.y = Math.max(50, Math.min(H - 50, p.y + (d.y / mag) * step));
+        }
+        temp *= 0.96;
+      }
+
+      state.positions = pos;
+    }
+
+    // =========================================================================
+    // SVG Rendering
+    // =========================================================================
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    function applyTransform() {
+      const { x, y, k } = state.transform;
+      viewport.setAttribute("transform", `translate(${x},${y}) scale(${k})`);
+    }
+
+    function resetTransform() {
+      state.transform = { x: 0, y: 0, k: 1 };
+      applyTransform();
+    }
+
+    function renderLegend() {
+      const types = [...new Set(state.graph.nodes.map(n => n.type))].sort();
+      legend.innerHTML = "";
+      for (const t of types) {
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        item.innerHTML = `<span class="dot" style="background:${colorForType(t)}"></span>${escapeHtml(t)}`;
+        legend.appendChild(item);
+      }
+    }
+
+    function renderGraph() {
+      edgesLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      const hops = state.selectedId ? computeBFS(state.selectedId, state.maxHops) : null;
+      const inScope = (id) => state.maxHops < 0 || !hops || hops.has(id);
+
+      // Edges
+      for (const e of state.graph.edges) {
+        const p1 = state.positions.get(e.from);
+        const p2 = state.positions.get(e.to);
+        if (!p1 || !p2) continue;
+
+        const visible = inScope(e.from) && inScope(e.to);
+        const isHi = state.selectedId && (e.from === state.selectedId || e.to === state.selectedId);
+
+        const line = svgEl("line", {
+          x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+          class: `edge-line ${!visible ? "dim" : isHi ? "hi" : ""}`,
+          "marker-end": isHi ? "url(#arrow-hi)" : "url(#arrow)"
+        });
+        edgesLayer.appendChild(line);
+
+        const mx = (p1.x + p2.x) / 2;
+        const my = (p1.y + p2.y) / 2 - 4;
+        const lbl = svgEl("text", {
+          x: mx, y: my,
+          class: `edge-label ${!visible ? "dim" : ""}`
+        });
+        lbl.textContent = e.type;
+        edgesLayer.appendChild(lbl);
+      }
+
+      // Nodes
+      for (const n of state.graph.nodes) {
+        const p = state.positions.get(n.id);
+        if (!p) continue;
+        const visible = inScope(n.id);
+        const isSel = n.id === state.selectedId;
+
+        const g = svgEl("g", {
+          class: `node-group ${!visible ? "dim" : ""} ${isSel ? "selected" : ""}`,
+          transform: `translate(${p.x},${p.y})`,
+          "data-id": n.id
+        });
+
+        const r = isSel ? 15 : 12;
+        const circle = svgEl("circle", {
+          r,
+          fill: colorForType(n.type),
+          class: "node-circle"
+        });
+        g.appendChild(circle);
+
+        const text = svgEl("text", { y: r + 14, class: "node-text" });
+        text.textContent = n.label.length > 26 ? n.label.slice(0, 25) + "…" : n.label;
+        g.appendChild(text);
+
+        g.addEventListener("mousedown", (ev) => startNodeDrag(ev, n.id));
+        g.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          selectNode(n.id);
+        });
+        g.addEventListener("dblclick", (ev) => {
+          ev.stopPropagation();
+          selectNode(n.id);
+          if (state.layout === "radial") {
+            computeLayout();
+            renderGraph();
+          }
+        });
+
+        nodesLayer.appendChild(g);
+      }
+    }
+
+    // =========================================================================
+    // Interactive Pan, Zoom, and Node Drag
+    // =========================================================================
+    let dragState = null;
+
+    function svgPoint(ev) {
+      const rect = svg.getBoundingClientRect();
+      const sx = (ev.clientX - rect.left) * (900 / rect.width);
+      const sy = (ev.clientY - rect.top) * (620 / rect.height);
+      return {
+        x: (sx - state.transform.x) / state.transform.k,
+        y: (sy - state.transform.y) / state.transform.k
+      };
+    }
+
+    function startNodeDrag(ev, id) {
+      ev.stopPropagation();
+      const pt = svgPoint(ev);
+      const pos = state.positions.get(id);
+      dragState = { type: "node", id, dx: pos.x - pt.x, dy: pos.y - pt.y };
+    }
+
+    svg.addEventListener("mousedown", (ev) => {
+      if (ev.target === svg) {
+        dragState = {
+          type: "pan",
+          startX: ev.clientX,
+          startY: ev.clientY,
+          origX: state.transform.x,
+          origY: state.transform.y
+        };
+      }
+    });
+
+    window.addEventListener("mousemove", (ev) => {
+      if (!dragState) return;
+      if (dragState.type === "node") {
+        const pt = svgPoint(ev);
+        state.positions.set(dragState.id, { x: pt.x + dragState.dx, y: pt.y + dragState.dy });
+        renderGraph();
+      } else if (dragState.type === "pan") {
+        const rect = svg.getBoundingClientRect();
+        const scaleX = 900 / rect.width;
+        const scaleY = 620 / rect.height;
+        state.transform.x = dragState.origX + (ev.clientX - dragState.startX) * scaleX;
+        state.transform.y = dragState.origY + (ev.clientY - dragState.startY) * scaleY;
+        applyTransform();
+      }
+    });
+
+    window.addEventListener("mouseup", () => { dragState = null; });
+
+    svg.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+      const nextK = Math.max(0.35, Math.min(3.5, state.transform.k * factor));
+      const rect = svg.getBoundingClientRect();
+      const mx = (ev.clientX - rect.left) * (900 / rect.width);
+      const my = (ev.clientY - rect.top) * (620 / rect.height);
+      state.transform.x = mx - (mx - state.transform.x) * (nextK / state.transform.k);
+      state.transform.y = my - (my - state.transform.y) * (nextK / state.transform.k);
+      state.transform.k = nextK;
+      applyTransform();
+    }, { passive: false });
+
+    // =========================================================================
+    // Hybrid Lexical + Cosine Vector Search
+    // =========================================================================
+    async function runSearch() {
+      const q = searchInput.value.trim();
+      state.query = q;
+      const nodes = state.graph.nodes;
+      let scored = [];
+
+      if (!q) {
+        scored = nodes.map(n => ({ node: n, score: null, lex: 0, vec: 0 }));
+      } else {
+        const qLower = q.toLowerCase();
+        const qTokens = qLower.split(/\s+/).filter(Boolean);
+        const qVec = await embedQuery(q);
+
+        for (const n of nodes) {
+          const hay = state.searchTexts.get(n.id) || "";
+          let lex = 0;
+          if (n.label.toLowerCase().includes(qLower) || n.id.toLowerCase().includes(qLower)) {
+            lex = 1.0;
+          } else if (qTokens.length) {
+            const hits = qTokens.filter(t => hay.includes(t)).length;
+            lex = hits / qTokens.length;
+          }
+          const vec = cosineSimilarity(qVec, state.vectors.get(n.id));
+          const hybrid = 0.55 * vec + 0.45 * lex;
+          if (hybrid > 0.04 || lex > 0) {
+            scored.push({ node: n, score: hybrid, lex, vec });
+          }
+        }
+        scored.sort((a, b) => b.score - a.score);
+      }
+
+      resultCount.textContent = `${scored.length} / ${nodes.length} nodes`;
+      resultsList.innerHTML = "";
+      for (const item of scored) {
+        const div = document.createElement("div");
+        div.className = `result-item ${item.node.id === state.selectedId ? "selected" : ""}`;
+        const scoreHtml = item.score === null
+          ? `<span class="result-score">${escapeHtml(item.node.type)}</span>`
+          : `<span class="result-score">${item.score.toFixed(2)} (cos ${item.vec.toFixed(2)})</span>`;
+        div.innerHTML = `
+          <div class="result-head">
+            <span class="result-label"><span class="dot" style="background:${colorForType(item.node.type)};margin-right:6px;"></span>${escapeHtml(item.node.label)}</span>
+            ${scoreHtml}
+          </div>
+          <div class="result-id">${escapeHtml(item.node.id)}</div>
+        `;
+        div.addEventListener("click", () => selectNode(item.node.id));
+        resultsList.appendChild(div);
+      }
+    }
+
+    // =========================================================================
+    // Side Inspector & .md Route Preview
+    // =========================================================================
+    function buildMarkdownPreview(node) {
+      const outEdges = state.graph.edges.filter(e => e.from === node.id);
+      const inEdges = state.graph.edges.filter(e => e.to === node.id);
+      const nodeById = new Map(state.graph.nodes.map(n => [n.id, n]));
+
+      const lines = [
+        "---",
+        `id: ${node.id}`,
+        `type: ${node.type}`,
+        `label: "${node.label}"`,
+        `source_repo: ${node.provenance?.repo || "unknown"}`,
+        `source_path: ${node.provenance?.path || "unknown"}`
+      ];
+      for (const [k, v] of Object.entries(node.properties || {})) {
+        lines.push(`${k}: ${JSON.stringify(v)}`);
+      }
+      lines.push("---", "", `# ${node.label}`, "");
+
+      if (node.text) {
+        lines.push(node.text, "");
+      } else if (node.properties?.note) {
+        lines.push(node.properties.note, "");
+      }
+
+      if (outEdges.length) {
+        lines.push("## Outgoing Links");
+        for (const e of outEdges) {
+          const target = nodeById.get(e.to);
+          const extra = Object.entries(e.properties || {}).map(([k, v]) => `${k}=${v}`).join(", ");
+          lines.push(`- **${e.type}** -> [${target ? target.label : e.to}](/${target?.provenance?.path || e.to})${extra ? ` _(${extra})_` : ""}`);
+        }
+        lines.push("");
+      }
+
+      if (inEdges.length) {
+        lines.push("## Incoming Links");
+        for (const e of inEdges) {
+          const src = nodeById.get(e.from);
+          const extra = Object.entries(e.properties || {}).map(([k, v]) => `${k}=${v}`).join(", ");
+          lines.push(`- [${src ? src.label : e.from}](/${src?.provenance?.path || e.from}) --**${e.type}**--> this${extra ? ` _(${extra})_` : ""}`);
+        }
+        lines.push("");
+      }
+
+      lines.push(`> Route: \`/${node.provenance?.repo || ""}/${node.provenance?.path || ""}\``);
+      return lines.join("\n");
+    }
+
+    function renderInspector() {
+      const node = state.graph.nodes.find(n => n.id === state.selectedId);
+      if (!node) {
+        inspectorBody.innerHTML = `<p style="color:var(--text-muted);font-size:13px;">Select a node to inspect provenance and its <code>.md</code> route preview.</p>`;
+        return;
+      }
+
+      const propsRows = Object.entries(node.properties || {}).map(([k, v]) => {
+        const valHtml = typeof v === "string" && /^https?:\/\//.test(v)
+          ? `<a href="${escapeHtml(v)}" target="_blank" rel="noopener noreferrer">${escapeHtml(v)}</a>`
+          : escapeHtml(String(v));
+        return `<tr><th>${escapeHtml(k)}</th><td>${valHtml}</td></tr>`;
+      }).join("") || `<tr><td colspan="2" style="color:var(--text-muted);">No extra properties</td></tr>`;
+
+      const prov = node.provenance || {};
+      const provRows = [
+        ["repo", prov.repo || "-"],
+        ["path", prov.path || "-"],
+        ...(prov.ref ? [["ref", prov.ref]] : []),
+        ...(prov.locator ? [["locator", prov.locator]] : [])
+      ].map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td style="font-family:var(--mono);font-size:11px;">${escapeHtml(v)}</td></tr>`).join("");
+
+      const nodeById = new Map(state.graph.nodes.map(n => [n.id, n]));
+      const connected = state.graph.edges.filter(e => e.from === node.id || e.to === node.id);
+      const edgesHtml = connected.map(e => {
+        const isOut = e.from === node.id;
+        const otherId = isOut ? e.to : e.from;
+        const other = nodeById.get(otherId);
+        const dir = isOut ? "→" : "←";
+        return `
+          <div class="edge-chip" data-jump="${escapeHtml(otherId)}">
+            <span>${dir} <strong>${escapeHtml(other ? other.label : otherId)}</strong></span>
+            <span class="rel">${escapeHtml(e.type)}</span>
+          </div>
+        `;
+      }).join("") || `<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">No connected edges</div>`;
+
+      const md = buildMarkdownPreview(node);
+
+      inspectorBody.innerHTML = `
+        <span class="type-badge"><span class="dot" style="background:${colorForType(node.type)}"></span>${escapeHtml(node.type)}</span>
+        <div class="node-title">${escapeHtml(node.label)}</div>
+        <div class="node-id-mono">${escapeHtml(node.id)}</div>
+
+        <div class="panel-title">Properties</div>
+        <table class="kv-table">${propsRows}</table>
+
+        <div class="panel-title">Provenance</div>
+        <table class="kv-table">${provRows}</table>
+
+        <div class="panel-title">Edges (${connected.length})</div>
+        <div style="margin-bottom:14px;">${edgesHtml}</div>
+
+        <div class="panel-title">.md Route Preview</div>
+        <pre class="md-preview" id="mdPreview">${escapeHtml(md)}</pre>
+      `;
+
+      inspectorBody.querySelectorAll(".edge-chip[data-jump]").forEach(el => {
+        el.addEventListener("click", () => selectNode(el.getAttribute("data-jump")));
+      });
+    }
+
+    function selectNode(id) {
+      state.selectedId = id;
+      renderGraph();
+      renderInspector();
+      runSearch();
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // Controls, File Picker & Drag-and-Drop
+    // =========================================================================
+    searchInput.addEventListener("input", () => { runSearch(); });
+
+    hopSelect.addEventListener("change", () => {
+      state.maxHops = parseInt(hopSelect.value, 10);
+      renderGraph();
+    });
+
+    document.getElementById("btnForce").addEventListener("click", () => {
+      state.layout = "force";
+      document.getElementById("btnForce").classList.add("active");
+      document.getElementById("btnRadial").classList.remove("active");
+      computeLayout();
+      renderGraph();
+    });
+
+    document.getElementById("btnRadial").addEventListener("click", () => {
+      state.layout = "radial";
+      document.getElementById("btnRadial").classList.add("active");
+      document.getElementById("btnForce").classList.remove("active");
+      computeLayout();
+      renderGraph();
+    });
+
+    document.getElementById("btnResetView").addEventListener("click", resetTransform);
+
+    document.getElementById("btnDemo").addEventListener("click", () => {
+      hopSelect.value = "-1";
+      state.maxHops = -1;
+      searchInput.value = "";
+      loadGraph(DEFAULT_GRAPH, "demo");
+    });
+
+    document.getElementById("btnCopyMd").addEventListener("click", async () => {
+      const pre = document.getElementById("mdPreview");
+      if (!pre) return;
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+        const btn = document.getElementById("btnCopyMd");
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = "Copy .md"; }, 1200);
+      } catch (_) {}
+    });
+
+    async function handleFile(file) {
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        hopSelect.value = "-1";
+        state.maxHops = -1;
+        searchInput.value = "";
+        await loadGraph(parsed, file.name);
+      } catch (err) {
+        statusPill.textContent = `JSON error: ${err.message}`;
+        statusPill.className = "pill err";
+      }
+    }
+
+    document.getElementById("fileInput").addEventListener("change", (ev) => {
+      if (ev.target.files && ev.target.files[0]) handleFile(ev.target.files[0]);
+    });
+
+    const dropOverlay = document.getElementById("dropOverlay");
+    let dragDepth = 0;
+    window.addEventListener("dragenter", (ev) => {
+      ev.preventDefault();
+      dragDepth++;
+      dropOverlay.classList.add("active");
+    });
+    window.addEventListener("dragleave", (ev) => {
+      ev.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) dropOverlay.classList.remove("active");
+    });
+    window.addEventListener("dragover", (ev) => ev.preventDefault());
+    window.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      dragDepth = 0;
+      dropOverlay.classList.remove("active");
+      const file = ev.dataTransfer?.files?.[0];
+      if (file) handleFile(file);
+    });
+
+    // Boot with frozen demo fixture
+    loadGraph(DEFAULT_GRAPH, "demo");
+  </script>
+</body>
+</html>

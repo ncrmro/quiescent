@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0.0",
+  "server": "quiescent-wiki-graph",
+  "tools": [
+    {
+      "name": "wiki_graph_query",
+      "description": "Run a bounded BFS neighborhood traversal from a canonical ontology node ID (e.g. Person:nicholas-romero) and return the reachable subgraph JSON.",
+      "cli_binding": {
+        "command": "qgraph query <graph.json> <node_id> --hops <hops>",
+        "module": "./src/graph.mjs",
+        "export": "queryGraph"
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["node_id"],
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z0-9]*:[a-z0-9][a-z0-9-]*$",
+            "description": "Canonical starting node ID (Type:slug)."
+          },
+          "hops": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "default": 2,
+            "description": "Maximum BFS hop depth."
+          },
+          "directed": {
+            "type": "boolean",
+            "default": false,
+            "description": "If true, follow outgoing edges only; default traverses undirected neighborhood."
+          }
+        }
+      }
+    },
+    {
+      "name": "wiki_search",
+      "description": "Search the local ontology graph using fast BM25 lexical scoring or hybrid lexical + embedding RRF ranking.",
+      "cli_binding": {
+        "command": "qgraph search <graph.json> <query> --mode <mode> --limit <limit>",
+        "module": "./src/search.mjs",
+        "export": "searchGraph"
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query"],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Natural-language or keyword search query."
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["lexical", "hybrid"],
+            "default": "lexical",
+            "description": "Search mode: lexical (BM25) or hybrid (BM25 + EmbeddingProvider RRF)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 10,
+            "description": "Maximum number of ranked nodes to return."
+          }
+        }
+      }
+    },
+    {
+      "name": "wiki_read_md",
+      "description": "Read a canonical Markdown entity file from the local wiki repository with parsed shallow YAML frontmatter and body.",
+      "cli_binding": {
+        "command": "qgraph read <wiki-dir> <path>",
+        "module": "./src/graph.mjs",
+        "export": "readWikiMarkdown"
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Wiki-relative Markdown path (e.g. Organization/artera.md)."
+          }
+        }
+      }
+    }
+  ]
+}

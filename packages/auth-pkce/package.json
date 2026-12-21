@@ -1,0 +1,30 @@
+{
+  "name": "@quiescent/auth-pkce",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Zero-dependency Web Crypto S256 PKCE OAuth for Kanidm OIDC and fail-closed Rippling SSO attribution for quiescent",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ncrmro/quiescent.git",
+    "directory": "packages/auth-pkce"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./pkce": "./src/pkce.mjs",
+    "./kanidm": "./src/kanidm.mjs",
+    "./rippling": "./src/rippling.mjs"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node --check src/index.mjs src/pkce.mjs src/kanidm.mjs src/rippling.mjs",
+    "test": "node --test test/auth-pkce.test.mjs",
+    "typecheck": "node --check src/index.mjs src/pkce.mjs src/kanidm.mjs src/rippling.mjs"
+  }
+}

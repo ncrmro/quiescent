@@ -1,0 +1,120 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to release (e.g. v0.4.0); defaults to current ref
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.order.outputs.packages }}
+      changelog: ${{ steps.cliff.outputs.content }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - id: order
+        run: echo "packages=$(node scripts/release.mjs --list-publish-order)" >> "$GITHUB_OUTPUT"
+      - id: cliff
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --strip header
+
+  publish-npm:
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install -g npm@latest
+      - run: bun install --frozen-lockfile
+      - run: bun run build:packages
+      - run: bun run test && bun run test:node
+      - name: Publish @quiescent/* packages in topological order (OIDC trusted publishing)
+        env:
+          PACKAGE_DIRS: ${{ needs.plan.outputs.packages }}
+        run: |
+          for dir in $(node -e 'console.log(JSON.parse(process.env.PACKAGE_DIRS).join(" "))'); do
+            name=$(node -p "require('./' + process.argv[1] + '/package.json').name" "$dir")
+            ver=$(node -p "require('./' + process.argv[1] + '/package.json').version" "$dir")
+            if npm view "${name}@${ver}" version >/dev/null 2>&1; then
+              echo "Skipping ${name}@${ver} (already published)"
+              continue
+            fi
+            if ! npm view "$name" version >/dev/null 2>&1; then
+              echo "::error::${name} is not on npm yet; OIDC trusted publishing cannot bootstrap a brand-new package. Publish once manually (cd ${dir} && npm publish --access public), configure trusted publishing at https://www.npmjs.com/package/${name}/access, and re-run."
+              exit 1
+            fi
+            (cd "$dir" && npm publish --access public --provenance)
+          done
+
+  build-go-client:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+          - goos: darwin
+            goarch: arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Build qgraph-go (${{ matrix.goos }}/${{ matrix.goarch }})
+        working-directory: clients/go
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          go test ./...
+          go build -trimpath -ldflags="-s -w" -o "../../dist-go/qgraph-${GOOS}-${GOARCH}" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qgraph-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist-go/qgraph-${{ matrix.goos }}-${{ matrix.goarch }}
+
+  github-release:
+    needs: [plan, publish-npm, build-go-client]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - run: cp apps/offline-viewer/index.html release-assets/quiescent-offline-viewer.html
+      - uses: softprops/action-gh-release@v2
+        with:
+          body: ${{ needs.plan.outputs.changelog }}
+          files: release-assets/*

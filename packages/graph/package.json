@@ -1,0 +1,37 @@
+{
+  "name": "@quiescent/graph",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local-first ontology graph scanner, ultra-minimal Draft-07 JSON Schema, BM25/RRF hybrid search with pluggable embeddings, MCP tool definitions, and qgraph CLI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ncrmro/quiescent.git",
+    "directory": "packages/graph"
+  },
+  "bin": {
+    "qgraph": "./bin/qgraph.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./graph": "./src/graph.mjs",
+    "./search": "./src/search.mjs",
+    "./embeddings": "./src/embeddings.mjs",
+    "./schema": "./schema/graph.schema.json",
+    "./mcp": "./mcp-tools.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    "schema",
+    "mcp-tools.json"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node --check bin/qgraph.mjs && node --check src/index.mjs",
+    "test": "node --test test/graph.test.mjs",
+    "typecheck": "node --check src/graph.mjs src/search.mjs src/embeddings.mjs bin/qgraph.mjs"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@quiescent/agent-routes",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Web-Fetch agent .md routes, /index.json + /llms.txt index maps, HTTP 402 (x402) paywall/block gating, and anti-enumeration private routing for Astro, Next.js, and Workers",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ncrmro/quiescent.git",
+    "directory": "packages/agent-routes"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/types.d.ts",
+      "default": "./src/core.mjs"
+    },
+    "./astro": "./src/astro-md-route.mjs",
+    "./astro-index": "./src/astro-index-route.mjs",
+    "./nextjs": "./src/nextjs-route.mjs"
+  },
+  "types": "./src/types.d.ts",
+  "files": [
+    "src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node --check src/core.mjs src/astro-md-route.mjs src/astro-index-route.mjs src/nextjs-route.mjs",
+    "test": "node --test test/agent-routes.test.mjs",
+    "typecheck": "node --check src/core.mjs src/astro-md-route.mjs src/astro-index-route.mjs src/nextjs-route.mjs"
+  }
+}

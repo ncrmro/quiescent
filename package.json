@@ -3,13 +3,20 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "code/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
-    "test": "bun test --path-ignore-patterns 'code/web/tests/**'",
-    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun test --path-ignore-patterns 'apps/web/tests/**' --path-ignore-patterns 'packages/graph/test/**' --path-ignore-patterns 'packages/agent-routes/test/**' --path-ignore-patterns 'packages/auth-pkce/test/**'",
+    "test:node": "node --test packages/graph/test/*.test.mjs packages/agent-routes/test/*.test.mjs packages/auth-pkce/test/*.test.mjs",
+    "test:go": "cd clients/go && go test -v ./...",
+    "test:all": "bun run test && bun run test:node && bun run test:go",
+    "typecheck": "bun run --filter '@quiescent/*' typecheck",
     "build": "bun run build:packages && bun run --filter '@quiescent/web' build",
-    "build:packages": "bun run --filter '@quiescent/git' build && bun run --filter '@quiescent/server' build && bun run --filter '@quiescent/editor' build && bun run --filter '@quiescent/wiki' build",
-    "test:e2e": "bun run --filter '@quiescent/web' test:e2e"
+    "build:packages": "bun run --filter '@quiescent/graph' build && bun run --filter '@quiescent/auth-pkce' build && bun run --filter '@quiescent/agent-routes' build && bun run --filter '@quiescent/git' build && bun run --filter '@quiescent/server' build && bun run --filter '@quiescent/editor' build && bun run --filter '@quiescent/wiki' build",
+    "test:e2e": "bun run --filter '@quiescent/web' test:e2e",
+    "release:plan": "node scripts/release.mjs --plan",
+    "release:bump": "node scripts/release.mjs --bump",
+    "release:changelog": "git-cliff -o CHANGELOG.md"
   }
 }
