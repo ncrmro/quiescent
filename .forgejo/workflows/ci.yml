@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, quiescent-wiki]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - run: pnpm install --frozen-lockfile
+      # Build publishable packages in dependency order before running tests.
+      - run: pnpm run build:packages
+      - run: pnpm run test
+      - run: pnpm run test:node
+      - run: pnpm run test:go
+      - run: pnpm run typecheck
+      - run: pnpm --filter @quiescent/web run build
+      - run: pnpm run bench:release
+      - uses: actions/upload-artifact@v3
+        with:
+          name: release-benchmarks
+          path: |
+            benchmarks/results/latest.json
+            benchmarks/results/latest.md
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:packages
+      - run: pnpm --filter @quiescent/web exec playwright install --with-deps chromium
+      - run: pnpm run test:e2e

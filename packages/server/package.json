@@ -25,11 +25,11 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "tsc -p tsconfig.build.json",
-    "test": "bun test",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@quiescent/git": "^0.2.0"
+    "@quiescent/git": "workspace:^"
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",

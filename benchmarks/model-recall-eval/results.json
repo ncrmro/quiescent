@@ -1,0 +1,1093 @@
+{
+  "generated_at": "2026-12-21T18:50:35.352Z",
+  "fixture": {
+    "nodes": 120,
+    "edges": 181,
+    "markdown_files": 104,
+    "full_corpus_chars": 43418,
+    "scan_wiki_ms": 16.9,
+    "arm_a_dump_chars": 12000,
+    "arm_a_files_included": 18,
+    "questions": 8
+  },
+  "models": [
+    {
+      "model": "personal/workstation/qwen3-4b",
+      "label": "Qwen3-4B (4B)",
+      "tier": "4B local",
+      "reachable": true,
+      "armA": {
+        "correct": 1,
+        "total": 8,
+        "accuracy_pct": 12.5,
+        "p50_ms": 1066.3,
+        "p95_ms": 1379.4,
+        "mean_ms": 1080,
+        "graph_search_p50_ms": 0,
+        "avg_prompt_chars": 12161,
+        "avg_prompt_tokens": 3223
+      },
+      "armB": {
+        "correct": 8,
+        "total": 8,
+        "accuracy_pct": 100,
+        "p50_ms": 466.1,
+        "p95_ms": 489.8,
+        "mean_ms": 443.6,
+        "graph_search_p50_ms": 6.6,
+        "avg_prompt_chars": 2476,
+        "avg_prompt_tokens": 768
+      },
+      "comparison": {
+        "recall_delta_pct": 87.5,
+        "speedup_p50_x": 2.3,
+        "prompt_char_reduction_pct": 79.6,
+        "prompt_token_reduction_pct": 76.2
+      },
+      "trials": {
+        "A": [
+          {
+            "questionId": "Q1",
+            "correct": false,
+            "missing": [
+              "kenji",
+              "takahashi"
+            ],
+            "totalMs": 917.2,
+            "searchMs": 0,
+            "llmMs": 917.2,
+            "promptChars": 12162,
+            "promptTokens": 3224,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q2",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1379.4,
+            "searchMs": 0,
+            "llmMs": 1379.4,
+            "promptChars": 12144,
+            "promptTokens": 3225,
+            "completionTokens": 39,
+            "answer": "The three people who attended the 2026-02-19 orbital biology lecture were maya-lin, david-okafor, and clara-dubois."
+          },
+          {
+            "questionId": "Q3",
+            "correct": false,
+            "missing": [
+              "rq-0043"
+            ],
+            "totalMs": 998.4,
+            "searchMs": 0,
+            "llmMs": 998.4,
+            "promptChars": 12133,
+            "promptTokens": 3214,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q4",
+            "correct": false,
+            "missing": [
+              "chief hardware architect"
+            ],
+            "totalMs": 1134.2,
+            "searchMs": 0,
+            "llmMs": 1134.2,
+            "promptChars": 12148,
+            "promptTokens": 3219,
+            "completionTokens": 25,
+            "answer": "The co-founder of Northstar Robotics is Sofia Lindholm, and her role is not specified in the provided context. UNKNOWN"
+          },
+          {
+            "questionId": "Q5",
+            "correct": false,
+            "missing": [
+              "inconel",
+              "718",
+              "wk-0006"
+            ],
+            "totalMs": 856.3,
+            "searchMs": 0,
+            "llmMs": 856.3,
+            "promptChars": 12163,
+            "promptTokens": 3222,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q6",
+            "correct": false,
+            "missing": [
+              "zurich"
+            ],
+            "totalMs": 1149.1,
+            "searchMs": 0,
+            "llmMs": 1149.1,
+            "promptChars": 12198,
+            "promptTokens": 3232,
+            "completionTokens": 35,
+            "answer": "The 2026-04-11 mesh telemetry summit was hosted by the Meridian Institute. The Meridian Institute is headquartered in Seattle, WA."
+          },
+          {
+            "questionId": "Q7",
+            "correct": false,
+            "missing": [
+              "prd-0013",
+              "priya",
+              "nair"
+            ],
+            "totalMs": 956.4,
+            "searchMs": 0,
+            "llmMs": 956.4,
+            "promptChars": 12162,
+            "promptTokens": 3225,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q8",
+            "correct": false,
+            "missing": [
+              "spectralite-420",
+              "14-day"
+            ],
+            "totalMs": 1249.3,
+            "searchMs": 0,
+            "llmMs": 1249.3,
+            "promptChars": 12176,
+            "promptTokens": 3219,
+            "completionTokens": 38,
+            "answer": "The question refers to the Aurora greenhouse rig, but none of the provided context mentions an optical sensor model or calibration interval related to the Aurora greenhouse rig. Therefore, the answer is UNKNOWN."
+          }
+        ],
+        "B": [
+          {
+            "questionId": "Q1",
+            "correct": true,
+            "missing": [],
+            "totalMs": 466,
+            "searchMs": 7.9,
+            "llmMs": 458.1,
+            "promptChars": 3161,
+            "promptTokens": 999,
+            "completionTokens": 6,
+            "top1Id": "Note:simcore-benchmark-memo",
+            "subNodes": 7,
+            "answer": "Kenji Takahashi"
+          },
+          {
+            "questionId": "Q2",
+            "correct": true,
+            "missing": [],
+            "totalMs": 433.4,
+            "searchMs": 6.1,
+            "llmMs": 427.3,
+            "promptChars": 2653,
+            "promptTokens": 841,
+            "completionTokens": 14,
+            "top1Id": "Event:2026-02-19-orbital-biology-lecture",
+            "subNodes": 6,
+            "answer": "Clara Dubois, David Okafor, Maya Lin."
+          },
+          {
+            "questionId": "Q3",
+            "correct": true,
+            "missing": [],
+            "totalMs": 317.3,
+            "searchMs": 7,
+            "llmMs": 310.3,
+            "promptChars": 2011,
+            "promptTokens": 646,
+            "completionTokens": 8,
+            "top1Id": "ResearchQuestion:rq-0043",
+            "subNodes": 4,
+            "answer": "RQ-0043"
+          },
+          {
+            "questionId": "Q4",
+            "correct": true,
+            "missing": [],
+            "totalMs": 469.8,
+            "searchMs": 7.5,
+            "llmMs": 462.3,
+            "promptChars": 2139,
+            "promptTokens": 678,
+            "completionTokens": 21,
+            "top1Id": "Relationship:sofia-lindholm-northstar-robotics",
+            "subNodes": 5,
+            "answer": "The co-founder of Northstar Robotics is Sofia Lindholm, who serves as the Chief Hardware Architect."
+          },
+          {
+            "questionId": "Q5",
+            "correct": true,
+            "missing": [],
+            "totalMs": 436.4,
+            "searchMs": 5.6,
+            "llmMs": 430.8,
+            "promptChars": 2145,
+            "promptTokens": 705,
+            "completionTokens": 25,
+            "top1Id": "WorkshopProject:wk-0006",
+            "subNodes": 4,
+            "answer": "The alloy used is Inconel 718 and the Workshop project code is WK-0006."
+          },
+          {
+            "questionId": "Q6",
+            "correct": true,
+            "missing": [],
+            "totalMs": 466.2,
+            "searchMs": 6.2,
+            "llmMs": 460,
+            "promptChars": 2485,
+            "promptTokens": 764,
+            "completionTokens": 30,
+            "top1Id": "Event:2026-04-11-mesh-telemetry-summit",
+            "subNodes": 6,
+            "answer": "The 2026-04-11 mesh telemetry summit was hosted by the Meridian Institute, which is headquartered in Zurich."
+          },
+          {
+            "questionId": "Q7",
+            "correct": true,
+            "missing": [],
+            "totalMs": 489.8,
+            "searchMs": 5.9,
+            "llmMs": 484,
+            "promptChars": 2331,
+            "promptTokens": 649,
+            "completionTokens": 36,
+            "top1Id": "ProductRequirement:prd-0013",
+            "subNodes": 5,
+            "answer": "The PRD code that specifies the sub-15ms offline graph sync target is PRD-0013, and it is owned by Priya Nair."
+          },
+          {
+            "questionId": "Q8",
+            "correct": true,
+            "missing": [],
+            "totalMs": 470.1,
+            "searchMs": 7.2,
+            "llmMs": 462.9,
+            "promptChars": 2881,
+            "promptTokens": 863,
+            "completionTokens": 33,
+            "top1Id": "Note:spectrometer-calibration-log",
+            "subNodes": 6,
+            "answer": "The optical sensor model specified for the Aurora greenhouse rig is **SpectraLite-420**, and the calibration interval is **14-day**."
+          }
+        ]
+      }
+    },
+    {
+      "model": "personal/workstation/nemotron-3-nano-4b",
+      "label": "Nemotron-3-Nano-4B (4B)",
+      "tier": "4B local",
+      "reachable": true,
+      "armA": {
+        "correct": 1,
+        "total": 8,
+        "accuracy_pct": 12.5,
+        "p50_ms": 1159.6,
+        "p95_ms": 1326.3,
+        "mean_ms": 1175.9,
+        "graph_search_p50_ms": 0,
+        "avg_prompt_chars": 12161,
+        "avg_prompt_tokens": 3310
+      },
+      "armB": {
+        "correct": 8,
+        "total": 8,
+        "accuracy_pct": 100,
+        "p50_ms": 607.4,
+        "p95_ms": 679.6,
+        "mean_ms": 598.1,
+        "graph_search_p50_ms": 6.5,
+        "avg_prompt_chars": 2476,
+        "avg_prompt_tokens": 810
+      },
+      "comparison": {
+        "recall_delta_pct": 87.5,
+        "speedup_p50_x": 1.9,
+        "prompt_char_reduction_pct": 79.6,
+        "prompt_token_reduction_pct": 75.5
+      },
+      "trials": {
+        "A": [
+          {
+            "questionId": "Q1",
+            "correct": false,
+            "missing": [
+              "kenji",
+              "takahashi"
+            ],
+            "totalMs": 1161.3,
+            "searchMs": 0,
+            "llmMs": 1161.3,
+            "promptChars": 12162,
+            "promptTokens": 3311,
+            "completionTokens": 3,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q2",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1265.2,
+            "searchMs": 0,
+            "llmMs": 1265.2,
+            "promptChars": 12144,
+            "promptTokens": 3312,
+            "completionTokens": 15,
+            "answer": "maya-lin, david-okafor, clara-dubois"
+          },
+          {
+            "questionId": "Q3",
+            "correct": false,
+            "missing": [
+              "rq-0043"
+            ],
+            "totalMs": 1119.6,
+            "searchMs": 0,
+            "llmMs": 1119.6,
+            "promptChars": 12133,
+            "promptTokens": 3301,
+            "completionTokens": 3,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q4",
+            "correct": false,
+            "missing": [
+              "sofia",
+              "lindholm",
+              "chief hardware architect"
+            ],
+            "totalMs": 1122.7,
+            "searchMs": 0,
+            "llmMs": 1122.7,
+            "promptChars": 12148,
+            "promptTokens": 3307,
+            "completionTokens": 3,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q5",
+            "correct": false,
+            "missing": [
+              "inconel",
+              "718",
+              "wk-0006"
+            ],
+            "totalMs": 1076.1,
+            "searchMs": 0,
+            "llmMs": 1076.1,
+            "promptChars": 12163,
+            "promptTokens": 3309,
+            "completionTokens": 3,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q6",
+            "correct": false,
+            "missing": [
+              "zurich"
+            ],
+            "totalMs": 1326.3,
+            "searchMs": 0,
+            "llmMs": 1326.3,
+            "promptChars": 12198,
+            "promptTokens": 3321,
+            "completionTokens": 30,
+            "answer": "The 2026-04-11 mesh telemetry summit was hosted by the Meridian Institute, headquartered in Berlin."
+          },
+          {
+            "questionId": "Q7",
+            "correct": false,
+            "missing": [
+              "prd-0013",
+              "priya",
+              "nair"
+            ],
+            "totalMs": 1178.3,
+            "searchMs": 0,
+            "llmMs": 1178.3,
+            "promptChars": 12162,
+            "promptTokens": 3312,
+            "completionTokens": 3,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q8",
+            "correct": false,
+            "missing": [
+              "spectralite-420",
+              "14-day"
+            ],
+            "totalMs": 1157.8,
+            "searchMs": 0,
+            "llmMs": 1157.8,
+            "promptChars": 12176,
+            "promptTokens": 3306,
+            "completionTokens": 3,
+            "answer": "UNKNOWN"
+          }
+        ],
+        "B": [
+          {
+            "questionId": "Q1",
+            "correct": true,
+            "missing": [],
+            "totalMs": 651.3,
+            "searchMs": 7.2,
+            "llmMs": 644.1,
+            "promptChars": 3161,
+            "promptTokens": 1050,
+            "completionTokens": 4,
+            "top1Id": "Note:simcore-benchmark-memo",
+            "subNodes": 7,
+            "answer": "Kenji Takahashi"
+          },
+          {
+            "questionId": "Q2",
+            "correct": true,
+            "missing": [],
+            "totalMs": 679.6,
+            "searchMs": 7,
+            "llmMs": 672.6,
+            "promptChars": 2653,
+            "promptTokens": 889,
+            "completionTokens": 12,
+            "top1Id": "Event:2026-02-19-orbital-biology-lecture",
+            "subNodes": 6,
+            "answer": "Clara Dubois, David Okafor, Maya Lin"
+          },
+          {
+            "questionId": "Q3",
+            "correct": true,
+            "missing": [],
+            "totalMs": 511.2,
+            "searchMs": 7,
+            "llmMs": 504.2,
+            "promptChars": 2011,
+            "promptTokens": 668,
+            "completionTokens": 8,
+            "top1Id": "ResearchQuestion:rq-0043",
+            "subNodes": 4,
+            "answer": "RQ-0043"
+          },
+          {
+            "questionId": "Q4",
+            "correct": true,
+            "missing": [],
+            "totalMs": 622.9,
+            "searchMs": 7.8,
+            "llmMs": 615.1,
+            "promptChars": 2139,
+            "promptTokens": 713,
+            "completionTokens": 22,
+            "top1Id": "Relationship:sofia-lindholm-northstar-robotics",
+            "subNodes": 5,
+            "answer": "Sofia Lindholm is the co-founder of Northstar Robotics and serves as Chief Hardware Architect."
+          },
+          {
+            "questionId": "Q5",
+            "correct": true,
+            "missing": [],
+            "totalMs": 591.9,
+            "searchMs": 5.6,
+            "llmMs": 586.3,
+            "promptChars": 2145,
+            "promptTokens": 731,
+            "completionTokens": 15,
+            "top1Id": "WorkshopProject:wk-0006",
+            "subNodes": 4,
+            "answer": "Inconel 718, WK-0006"
+          },
+          {
+            "questionId": "Q6",
+            "correct": true,
+            "missing": [],
+            "totalMs": 511.7,
+            "searchMs": 5.7,
+            "llmMs": 506,
+            "promptChars": 2485,
+            "promptTokens": 813,
+            "completionTokens": 6,
+            "top1Id": "Event:2026-04-11-mesh-telemetry-summit",
+            "subNodes": 6,
+            "answer": "Meridian Institute, Zurich"
+          },
+          {
+            "questionId": "Q7",
+            "correct": true,
+            "missing": [],
+            "totalMs": 543.7,
+            "searchMs": 5.9,
+            "llmMs": 537.8,
+            "promptChars": 2331,
+            "promptTokens": 698,
+            "completionTokens": 13,
+            "top1Id": "ProductRequirement:prd-0013",
+            "subNodes": 5,
+            "answer": "PRD-0013, Priya Nair"
+          },
+          {
+            "questionId": "Q8",
+            "correct": true,
+            "missing": [],
+            "totalMs": 672.3,
+            "searchMs": 4.9,
+            "llmMs": 667.4,
+            "promptChars": 2881,
+            "promptTokens": 917,
+            "completionTokens": 13,
+            "top1Id": "Note:spectrometer-calibration-log",
+            "subNodes": 6,
+            "answer": "SpectraLite-420, 14-day"
+          }
+        ]
+      }
+    },
+    {
+      "model": "personal/workstation/qwen3-14b",
+      "label": "Qwen3-14B (14B)",
+      "tier": "14B local",
+      "reachable": true,
+      "armA": {
+        "correct": 1,
+        "total": 8,
+        "accuracy_pct": 12.5,
+        "p50_ms": 2311.3,
+        "p95_ms": 3091.7,
+        "mean_ms": 2476.6,
+        "graph_search_p50_ms": 0,
+        "avg_prompt_chars": 12161,
+        "avg_prompt_tokens": 3222
+      },
+      "armB": {
+        "correct": 8,
+        "total": 8,
+        "accuracy_pct": 100,
+        "p50_ms": 1020.3,
+        "p95_ms": 1243.3,
+        "mean_ms": 953.6,
+        "graph_search_p50_ms": 8.7,
+        "avg_prompt_chars": 2476,
+        "avg_prompt_tokens": 767
+      },
+      "comparison": {
+        "recall_delta_pct": 87.5,
+        "speedup_p50_x": 2.3,
+        "prompt_char_reduction_pct": 79.6,
+        "prompt_token_reduction_pct": 76.2
+      },
+      "trials": {
+        "A": [
+          {
+            "questionId": "Q1",
+            "correct": false,
+            "missing": [
+              "kenji",
+              "takahashi"
+            ],
+            "totalMs": 2279.3,
+            "searchMs": 0,
+            "llmMs": 2279.3,
+            "promptChars": 12162,
+            "promptTokens": 3223,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q2",
+            "correct": true,
+            "missing": [],
+            "totalMs": 3091.7,
+            "searchMs": 0,
+            "llmMs": 3091.7,
+            "promptChars": 12144,
+            "promptTokens": 3224,
+            "completionTokens": 49,
+            "answer": "The three people who attended the 2026-02-19 orbital biology lecture are:\n- [[Person/maya-lin]]\n- [[Person/david-okafor]]\n- [[Person/clara-dubois]]"
+          },
+          {
+            "questionId": "Q3",
+            "correct": false,
+            "missing": [
+              "rq-0043"
+            ],
+            "totalMs": 2518.4,
+            "searchMs": 0,
+            "llmMs": 2518.4,
+            "promptChars": 12133,
+            "promptTokens": 3213,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q4",
+            "correct": false,
+            "missing": [
+              "sofia",
+              "lindholm",
+              "chief hardware architect"
+            ],
+            "totalMs": 2241.8,
+            "searchMs": 0,
+            "llmMs": 2241.8,
+            "promptChars": 12148,
+            "promptTokens": 3218,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q5",
+            "correct": false,
+            "missing": [
+              "inconel",
+              "718",
+              "wk-0006"
+            ],
+            "totalMs": 2258.7,
+            "searchMs": 0,
+            "llmMs": 2258.7,
+            "promptChars": 12163,
+            "promptTokens": 3221,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q6",
+            "correct": false,
+            "missing": [
+              "zurich"
+            ],
+            "totalMs": 2890.4,
+            "searchMs": 0,
+            "llmMs": 2890.4,
+            "promptChars": 12198,
+            "promptTokens": 3231,
+            "completionTokens": 40,
+            "answer": "The 2026-04-11 mesh telemetry summit was hosted by [[Organization/meridian-institute]]. The headquarters of this organization is not specified in the provided context."
+          },
+          {
+            "questionId": "Q7",
+            "correct": false,
+            "missing": [
+              "prd-0013",
+              "priya",
+              "nair"
+            ],
+            "totalMs": 2343.3,
+            "searchMs": 0,
+            "llmMs": 2343.3,
+            "promptChars": 12162,
+            "promptTokens": 3224,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q8",
+            "correct": false,
+            "missing": [
+              "spectralite-420",
+              "14-day"
+            ],
+            "totalMs": 2189,
+            "searchMs": 0,
+            "llmMs": 2189,
+            "promptChars": 12176,
+            "promptTokens": 3218,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          }
+        ],
+        "B": [
+          {
+            "questionId": "Q1",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1243.3,
+            "searchMs": 29.9,
+            "llmMs": 1213.4,
+            "promptChars": 3161,
+            "promptTokens": 998,
+            "completionTokens": 25,
+            "top1Id": "Note:simcore-benchmark-memo",
+            "subNodes": 7,
+            "answer": "Kenji Takahashi recommended the simulation engine SimCore for the helion-2026-recovery paper."
+          },
+          {
+            "questionId": "Q2",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1090.3,
+            "searchMs": 9.3,
+            "llmMs": 1081.1,
+            "promptChars": 2653,
+            "promptTokens": 840,
+            "completionTokens": 31,
+            "top1Id": "Event:2026-02-19-orbital-biology-lecture",
+            "subNodes": 6,
+            "answer": "Clara Dubois, David Okafor, and Maya Lin attended the 2026-02-19 orbital biology lecture."
+          },
+          {
+            "questionId": "Q3",
+            "correct": true,
+            "missing": [],
+            "totalMs": 543.3,
+            "searchMs": 8,
+            "llmMs": 535.3,
+            "promptChars": 2011,
+            "promptTokens": 645,
+            "completionTokens": 8,
+            "top1Id": "ResearchQuestion:rq-0043",
+            "subNodes": 4,
+            "answer": "RQ-0043"
+          },
+          {
+            "questionId": "Q4",
+            "correct": true,
+            "missing": [],
+            "totalMs": 777.6,
+            "searchMs": 12.6,
+            "llmMs": 765,
+            "promptChars": 2139,
+            "promptTokens": 677,
+            "completionTokens": 21,
+            "top1Id": "Relationship:sofia-lindholm-northstar-robotics",
+            "subNodes": 5,
+            "answer": "The co-founder of Northstar Robotics is Sofia Lindholm, and her role is Chief Hardware Architect."
+          },
+          {
+            "questionId": "Q5",
+            "correct": true,
+            "missing": [],
+            "totalMs": 828.2,
+            "searchMs": 19.6,
+            "llmMs": 808.6,
+            "promptChars": 2145,
+            "promptTokens": 704,
+            "completionTokens": 23,
+            "top1Id": "WorkshopProject:wk-0006",
+            "subNodes": 4,
+            "answer": "Alloy: Inconel 718, Workshop project code: WK-0006."
+          },
+          {
+            "questionId": "Q6",
+            "correct": true,
+            "missing": [],
+            "totalMs": 978.9,
+            "searchMs": 5.8,
+            "llmMs": 973.1,
+            "promptChars": 2485,
+            "promptTokens": 763,
+            "completionTokens": 30,
+            "top1Id": "Event:2026-04-11-mesh-telemetry-summit",
+            "subNodes": 6,
+            "answer": "The 2026-04-11 mesh telemetry summit was hosted by the Meridian Institute, which is headquartered in Zurich."
+          },
+          {
+            "questionId": "Q7",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1061.7,
+            "searchMs": 5.7,
+            "llmMs": 1056,
+            "promptChars": 2331,
+            "promptTokens": 648,
+            "completionTokens": 39,
+            "top1Id": "ProductRequirement:prd-0013",
+            "subNodes": 5,
+            "answer": "The PRD code that specifies the sub-15ms offline graph sync target is **PRD-0013**, and it is owned by **Priya Nair**."
+          },
+          {
+            "questionId": "Q8",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1105.3,
+            "searchMs": 5.9,
+            "llmMs": 1099.4,
+            "promptChars": 2881,
+            "promptTokens": 862,
+            "completionTokens": 33,
+            "top1Id": "Note:spectrometer-calibration-log",
+            "subNodes": 6,
+            "answer": "The optical sensor model specified for the Aurora greenhouse rig is **SpectraLite-420**, and the calibration interval is **14-day**."
+          }
+        ]
+      }
+    },
+    {
+      "model": "personal/spark-cluster-0/GLM-5.3-Flash-EXL3",
+      "label": "GLM-5.3-Flash-EXL3",
+      "tier": "cluster",
+      "reachable": true,
+      "armA": {
+        "correct": 1,
+        "total": 8,
+        "accuracy_pct": 12.5,
+        "p50_ms": 11589.6,
+        "p95_ms": 27577.8,
+        "mean_ms": 13444.9,
+        "graph_search_p50_ms": 0,
+        "avg_prompt_chars": 12161,
+        "avg_prompt_tokens": 2980
+      },
+      "armB": {
+        "correct": 8,
+        "total": 8,
+        "accuracy_pct": 100,
+        "p50_ms": 1555.8,
+        "p95_ms": 10458.4,
+        "mean_ms": 2905.6,
+        "graph_search_p50_ms": 6.2,
+        "avg_prompt_chars": 2476,
+        "avg_prompt_tokens": 713
+      },
+      "comparison": {
+        "recall_delta_pct": 87.5,
+        "speedup_p50_x": 7.4,
+        "prompt_char_reduction_pct": 79.6,
+        "prompt_token_reduction_pct": 76.1
+      },
+      "trials": {
+        "A": [
+          {
+            "questionId": "Q1",
+            "correct": false,
+            "missing": [
+              "kenji",
+              "takahashi"
+            ],
+            "totalMs": 18073.7,
+            "searchMs": 0,
+            "llmMs": 18073.7,
+            "promptChars": 12162,
+            "promptTokens": 2981,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q2",
+            "correct": true,
+            "missing": [],
+            "totalMs": 19731.4,
+            "searchMs": 0,
+            "llmMs": 19731.4,
+            "promptChars": 12144,
+            "promptTokens": 2980,
+            "completionTokens": 15,
+            "answer": "Maya Lin, David Okafor, and Clara Dubois."
+          },
+          {
+            "questionId": "Q3",
+            "correct": false,
+            "missing": [
+              "rq-0043"
+            ],
+            "totalMs": 27577.8,
+            "searchMs": 0,
+            "llmMs": 27577.8,
+            "promptChars": 12133,
+            "promptTokens": 2973,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q4",
+            "correct": false,
+            "missing": [
+              "sofia",
+              "lindholm",
+              "chief hardware architect"
+            ],
+            "totalMs": 24803.5,
+            "searchMs": 0,
+            "llmMs": 24803.5,
+            "promptChars": 12148,
+            "promptTokens": 2978,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q5",
+            "correct": false,
+            "missing": [
+              "inconel",
+              "718",
+              "wk-0006"
+            ],
+            "totalMs": 4087,
+            "searchMs": 0,
+            "llmMs": 4087,
+            "promptChars": 12163,
+            "promptTokens": 2981,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q6",
+            "correct": false,
+            "missing": [
+              "zurich"
+            ],
+            "totalMs": 5105.4,
+            "searchMs": 0,
+            "llmMs": 5105.4,
+            "promptChars": 12198,
+            "promptTokens": 2987,
+            "completionTokens": 40,
+            "answer": "The 2026-04-11 mesh telemetry summit was hosted by Meridian Institute (Organization/meridian-institute). Its headquarters city is not specified in the provided context, so: UNKNOWN"
+          },
+          {
+            "questionId": "Q7",
+            "correct": false,
+            "missing": [
+              "prd-0013",
+              "priya",
+              "nair"
+            ],
+            "totalMs": 4051,
+            "searchMs": 0,
+            "llmMs": 4051,
+            "promptChars": 12162,
+            "promptTokens": 2983,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          },
+          {
+            "questionId": "Q8",
+            "correct": false,
+            "missing": [
+              "spectralite-420",
+              "14-day"
+            ],
+            "totalMs": 4129.3,
+            "searchMs": 0,
+            "llmMs": 4129.3,
+            "promptChars": 12176,
+            "promptTokens": 2978,
+            "completionTokens": 2,
+            "answer": "UNKNOWN"
+          }
+        ],
+        "B": [
+          {
+            "questionId": "Q1",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1515.6,
+            "searchMs": 10.9,
+            "llmMs": 1504.7,
+            "promptChars": 3161,
+            "promptTokens": 912,
+            "completionTokens": 6,
+            "top1Id": "Note:simcore-benchmark-memo",
+            "subNodes": 7,
+            "answer": "Kenji Takahashi"
+          },
+          {
+            "questionId": "Q2",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1534.2,
+            "searchMs": 8.4,
+            "llmMs": 1525.8,
+            "promptChars": 2653,
+            "promptTokens": 773,
+            "completionTokens": 15,
+            "top1Id": "Event:2026-02-19-orbital-biology-lecture",
+            "subNodes": 6,
+            "answer": "Clara Dubois, David Okafor, and Maya Lin."
+          },
+          {
+            "questionId": "Q3",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1312.9,
+            "searchMs": 5.3,
+            "llmMs": 1307.5,
+            "promptChars": 2011,
+            "promptTokens": 620,
+            "completionTokens": 7,
+            "top1Id": "ResearchQuestion:rq-0043",
+            "subNodes": 4,
+            "answer": "RQ-0043"
+          },
+          {
+            "questionId": "Q4",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1800.7,
+            "searchMs": 5.9,
+            "llmMs": 1794.7,
+            "promptChars": 2139,
+            "promptTokens": 629,
+            "completionTokens": 27,
+            "top1Id": "Relationship:sofia-lindholm-northstar-robotics",
+            "subNodes": 5,
+            "answer": "Sofia Lindholm co-founded Northstar Robotics and serves as Chief Hardware Architect, leading glider hull and actuator engineering."
+          },
+          {
+            "questionId": "Q5",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1577.4,
+            "searchMs": 6.9,
+            "llmMs": 1570.5,
+            "promptChars": 2145,
+            "promptTokens": 659,
+            "completionTokens": 16,
+            "top1Id": "WorkshopProject:wk-0006",
+            "subNodes": 4,
+            "answer": "Inconel 718, under Workshop project WK-0006."
+          },
+          {
+            "questionId": "Q6",
+            "correct": true,
+            "missing": [],
+            "totalMs": 1369.2,
+            "searchMs": 6,
+            "llmMs": 1363.2,
+            "promptChars": 2485,
+            "promptTokens": 700,
+            "completionTokens": 9,
+            "top1Id": "Event:2026-04-11-mesh-telemetry-summit",
+            "subNodes": 6,
+            "answer": "Meridian Institute, headquartered in Zurich."
+          },
+          {
+            "questionId": "Q7",
+            "correct": true,
+            "missing": [],
+            "totalMs": 10458.4,
+            "searchMs": 6.3,
+            "llmMs": 10452.1,
+            "promptChars": 2331,
+            "promptTokens": 615,
+            "completionTokens": 14,
+            "top1Id": "ProductRequirement:prd-0013",
+            "subNodes": 5,
+            "answer": "PRD-0013, owned by Priya Nair."
+          },
+          {
+            "questionId": "Q8",
+            "correct": true,
+            "missing": [],
+            "totalMs": 3676.6,
+            "searchMs": 5.4,
+            "llmMs": 3671.2,
+            "promptChars": 2881,
+            "promptTokens": 794,
+            "completionTokens": 24,
+            "top1Id": "Note:spectrometer-calibration-log",
+            "subNodes": 6,
+            "answer": "SpectraLite-420 (manufactured by Baltic Photonics), with a mandatory 14-day calibration interval."
+          }
+        ]
+      }
+    }
+  ]
+}

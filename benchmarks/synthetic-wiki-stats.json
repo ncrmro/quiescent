@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "privacy_guarantee": "Aggregate structural topology statistics only. Zero real entity names, file paths, or personal facts.",
+  "source_measured": true,
+  "real_wiki": {
+    "node_count": 146,
+    "edge_count": 540,
+    "markdown_file_count": 122,
+    "hub_node_count": 14,
+    "high_degree_hub_count": 38,
+    "median_doc_bytes": 421,
+    "mean_doc_bytes": 1298,
+    "avg_wikilinks_per_doc": 4.41,
+    "type_histogram": {
+      "Hardware": 1,
+      "Home": 5,
+      "Idea": 3,
+      "Index": 14,
+      "Interest": 20,
+      "MarketingCampaign": 4,
+      "Opportunity": 3,
+      "Organization": 14,
+      "Paper": 2,
+      "Person": 26,
+      "Plant": 5,
+      "ProductRequirement": 5,
+      "Relationship": 31,
+      "ResearchQuestion": 13
+    },
+    "edge_type_histogram": {
+      "ChildOf": 3,
+      "FounderOf": 2,
+      "GrandchildOf": 2,
+      "HostedBy": 1,
+      "InOrganization": 22,
+      "Mentions": 321,
+      "Participant": 60,
+      "ReferencesMount": 22,
+      "RelatedPaper": 2,
+      "RelatedTo": 85,
+      "TracksResearch": 20
+    }
+  },
+  "synthetic_wiki": {
+    "node_count": 146,
+    "edge_count": 583,
+    "markdown_file_count": 122,
+    "hub_node_count": 14,
+    "high_degree_hub_count": 37,
+    "median_doc_bytes": 386,
+    "mean_doc_bytes": 404,
+    "avg_wikilinks_per_doc": 4.12,
+    "type_histogram": {
+      "Hardware": 1,
+      "Home": 5,
+      "Idea": 3,
+      "Index": 14,
+      "Interest": 20,
+      "MarketingCampaign": 4,
+      "Opportunity": 3,
+      "Organization": 14,
+      "Paper": 2,
+      "Person": 26,
+      "Plant": 5,
+      "ProductRequirement": 5,
+      "Relationship": 31,
+      "ResearchQuestion": 13
+    },
+    "edge_type_histogram": {
+      "ChildOf": 3,
+      "FounderOf": 2,
+      "GrandchildOf": 2,
+      "HostedBy": 1,
+      "InOrganization": 24,
+      "Mentions": 338,
+      "Participant": 59,
+      "ReferencesMount": 31,
+      "RelatedPaper": 2,
+      "RelatedTo": 77,
+      "TracksResearch": 44
+    }
+  },
+  "delta": {
+    "node_count_diff": 0,
+    "edge_count_diff": 43,
+    "markdown_file_count_diff": 0,
+    "hub_node_count_diff": 0,
+    "median_doc_bytes_diff": -35,
+    "avg_wikilinks_per_doc_diff": -0.29
+  }
+}

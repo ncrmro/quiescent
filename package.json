@@ -2,21 +2,26 @@
   "name": "quiescent",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "bun test --path-ignore-patterns 'apps/web/tests/**' --path-ignore-patterns 'packages/graph/test/**' --path-ignore-patterns 'packages/agent-routes/test/**' --path-ignore-patterns 'packages/auth-pkce/test/**'",
+    "test": "vitest run",
     "test:node": "node --test packages/graph/test/*.test.mjs packages/agent-routes/test/*.test.mjs packages/auth-pkce/test/*.test.mjs",
     "test:go": "cd clients/go && go test -v ./...",
-    "test:all": "bun run test && bun run test:node && bun run test:go",
-    "typecheck": "bun run --filter '@quiescent/*' typecheck",
-    "build": "bun run build:packages && bun run --filter '@quiescent/web' build",
-    "build:packages": "bun run --filter '@quiescent/graph' build && bun run --filter '@quiescent/auth-pkce' build && bun run --filter '@quiescent/agent-routes' build && bun run --filter '@quiescent/git' build && bun run --filter '@quiescent/server' build && bun run --filter '@quiescent/editor' build && bun run --filter '@quiescent/wiki' build",
-    "test:e2e": "bun run --filter '@quiescent/web' test:e2e",
+    "test:all": "pnpm run test && pnpm run test:node && pnpm run test:go",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "build": "pnpm run build:packages && pnpm --filter @quiescent/web run build",
+    "build:packages": "pnpm --filter @quiescent/graph --filter @quiescent/auth-pkce --filter @quiescent/agent-routes --filter @quiescent/git --filter @quiescent/server --filter @quiescent/editor --filter @quiescent/wiki run build",
+    "test:e2e": "pnpm --filter @quiescent/web run test:e2e",
+    "bench:distill": "node scripts/distill-synthetic-wiki.mjs",
+    "bench:release": "node scripts/bench-release.mjs",
     "release:plan": "node scripts/release.mjs --plan",
     "release:bump": "node scripts/release.mjs --bump",
     "release:changelog": "git-cliff -o CHANGELOG.md"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
   }
 }

@@ -105,7 +105,46 @@ if (args.includes("--list-publish-order")) {
     fs.writeFileSync(p.pkgJsonPath, JSON.stringify(p.pkg, null, 2) + "\n", "utf8");
   }
   runCliff(["--tag", nextTag, "-o", "CHANGELOG.md"]);
-  console.log(`Bumped ${pkgs.length} packages to ${version} and updated CHANGELOG.md.`);
+
+  // Automatically run release speed benchmarks and record summary for this release.
+  execFileSync(
+    process.execPath,
+    [path.join(ROOT, "scripts", "bench-release.mjs"), "--tag", nextTag],
+    { cwd: ROOT, stdio: "inherit" },
+  );
+
+  const latestBenchMdPath = path.join(ROOT, "benchmarks", "results", "latest.md");
+  const changelogPath = path.join(ROOT, "CHANGELOG.md");
+  if (fs.existsSync(latestBenchMdPath) && fs.existsSync(changelogPath)) {
+    const benchBody = fs
+      .readFileSync(latestBenchMdPath, "utf8")
+      .replace(/^# .*\r?\n+/, "")
+      .trim();
+    const markerStart = `<!-- release-benchmarks:${nextTag}:start -->`;
+    const markerEnd = `<!-- release-benchmarks:${nextTag}:end -->`;
+    const benchSection = [
+      markerStart,
+      `### Speed Benchmarks (${nextTag})`,
+      "",
+      benchBody,
+      markerEnd,
+    ].join("\n");
+
+    let changelog = fs.readFileSync(changelogPath, "utf8");
+    const existingRe = new RegExp(
+      `${markerStart.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]*?${markerEnd.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+    );
+    if (existingRe.test(changelog)) {
+      changelog = changelog.replace(existingRe, benchSection);
+    } else {
+      changelog = `${changelog.trimEnd()}\n\n${benchSection}\n`;
+    }
+    fs.writeFileSync(changelogPath, changelog, "utf8");
+  }
+
+  console.log(
+    `Bumped ${pkgs.length} packages to ${version}, recorded speed benchmarks, and updated CHANGELOG.md.`,
+  );
   console.log(`Next: git add -A && git commit -m "chore(release): ${nextTag}" && git tag ${nextTag}`);
 } else {
   console.error("Usage: node scripts/release.mjs [--list-publish-order | --plan | --bump [vX.Y.Z]]");

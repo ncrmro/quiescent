@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { createIdleTracker } from "../src/idle.ts";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -1,0 +1,47 @@
+{
+  "root": "Person:alex-mercer",
+  "collections": [
+    "Hardware",
+    "Home",
+    "Idea",
+    "Index",
+    "Interest",
+    "Opportunity",
+    "Organization",
+    "Person",
+    "Plant",
+    "Relationship"
+  ],
+  "mounts": [
+    {
+      "prefix": "RQ",
+      "repo": "synthetic/research",
+      "ref": "main",
+      "entry": "questions/{id}/findings.md"
+    },
+    {
+      "prefix": "PRD",
+      "repo": "synthetic/product",
+      "ref": "main",
+      "entry": "prds/{id}/prd.md"
+    },
+    {
+      "prefix": "WK",
+      "repo": "synthetic/workshop",
+      "ref": "main",
+      "entry": "projects/{id}/project.yaml"
+    },
+    {
+      "prefix": "EV",
+      "repo": "synthetic/evals",
+      "ref": "main",
+      "entry": "tasks/{id}/README.md"
+    },
+    {
+      "prefix": "MKT",
+      "repo": "synthetic/marketing",
+      "ref": "main",
+      "entry": "campaigns/{id}/brief.md"
+    }
+  ]
+}

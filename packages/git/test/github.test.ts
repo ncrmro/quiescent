@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { ConflictError } from "../src/errors.ts";
 import { GitHubForge } from "../src/github.ts";
 import { encodeBase64 } from "../src/base64.ts";

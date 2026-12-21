@@ -1,0 +1,129 @@
+[
+  {
+    "id": "Q1",
+    "category": "multi-hop-paper-recommender",
+    "question": "Who recommended the simulation engine SimCore for the helion-2026-recovery paper?",
+    "expectedGroups": [
+      [
+        "kenji"
+      ],
+      [
+        "takahashi"
+      ]
+    ],
+    "groundTruth": "Kenji Takahashi"
+  },
+  {
+    "id": "Q2",
+    "category": "event-multi-entity-attendance",
+    "question": "Which 3 people attended the 2026-02-19 orbital biology lecture?",
+    "expectedGroups": [
+      [
+        "maya",
+        "lin"
+      ],
+      [
+        "david",
+        "okafor"
+      ],
+      [
+        "clara",
+        "dubois"
+      ]
+    ],
+    "groundTruth": "Maya Lin, David Okafor, and Clara Dubois"
+  },
+  {
+    "id": "Q3",
+    "category": "mounted-rq-needle",
+    "question": "Which RQ code tracks antioxidant smoothies research?",
+    "expectedGroups": [
+      [
+        "rq-0043"
+      ]
+    ],
+    "groundTruth": "RQ-0043"
+  },
+  {
+    "id": "Q4",
+    "category": "multi-hop-founder-role",
+    "question": "Who is the co-founder of Northstar Robotics and what is their role?",
+    "expectedGroups": [
+      [
+        "sofia"
+      ],
+      [
+        "lindholm"
+      ],
+      [
+        "chief hardware architect"
+      ]
+    ],
+    "groundTruth": "Sofia Lindholm (Chief Hardware Architect)"
+  },
+  {
+    "id": "Q5",
+    "category": "multi-hop-workshop-alloy",
+    "question": "Which alloy and Workshop project code (WK) are used for the cryogenic check valve?",
+    "expectedGroups": [
+      [
+        "inconel"
+      ],
+      [
+        "718"
+      ],
+      [
+        "wk-0006"
+      ]
+    ],
+    "groundTruth": "Inconel 718 and WK-0006"
+  },
+  {
+    "id": "Q6",
+    "category": "two-hop-event-org-city",
+    "question": "Which organization hosted the 2026-04-11 mesh telemetry summit, and in which city is that organization headquartered?",
+    "expectedGroups": [
+      [
+        "meridian"
+      ],
+      [
+        "zurich"
+      ]
+    ],
+    "groundTruth": "Meridian Institute, headquartered in Zurich"
+  },
+  {
+    "id": "Q7",
+    "category": "multi-hop-prd-owner",
+    "question": "Which PRD code specifies the sub-15ms offline graph sync target, and who owns it?",
+    "expectedGroups": [
+      [
+        "prd-0013"
+      ],
+      [
+        "priya"
+      ],
+      [
+        "nair"
+      ]
+    ],
+    "groundTruth": "PRD-0013, owned by Priya Nair"
+  },
+  {
+    "id": "Q8",
+    "category": "multi-hop-sensor-calibration",
+    "question": "What optical sensor model and calibration interval are specified for the Aurora greenhouse rig?",
+    "expectedGroups": [
+      [
+        "spectralite-420",
+        "spectralite 420"
+      ],
+      [
+        "14-day",
+        "14 day",
+        "14 days"
+      ]
+    ],
+    "groundTruth": "SpectraLite-420 with a 14-day calibration interval"
+  }
+]

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { GiteaForge, resolveGiteaBaseUrl } from "../src/gitea.ts";
 import { decodeBase64, encodeBase64 } from "../src/base64.ts";
 import { createMockFetch, type Route } from "./mock-fetch.ts";

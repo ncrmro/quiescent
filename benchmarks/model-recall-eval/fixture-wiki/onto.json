@@ -1,0 +1,23 @@
+{
+  "root": "Person:alex-rivera",
+  "mounts": [
+    {
+      "prefix": "RQ",
+      "repo": "synthetic/research",
+      "ref": "main",
+      "entry": "RQ/{id}.md"
+    },
+    {
+      "prefix": "PRD",
+      "repo": "synthetic/product",
+      "ref": "main",
+      "entry": "PRD/{id}.md"
+    },
+    {
+      "prefix": "WK",
+      "repo": "synthetic/workshop",
+      "ref": "main",
+      "entry": "WK/{id}.md"
+    }
+  ]
+}

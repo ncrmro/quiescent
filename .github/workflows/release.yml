@@ -36,22 +36,46 @@ jobs:
           config: cliff.toml
           args: --latest --strip header
 
-  publish-npm:
+  benchmark:
     needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:packages
+      - run: pnpm run bench:release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-benchmarks
+          path: |
+            benchmarks/results/latest.json
+            benchmarks/results/latest.md
+
+  publish-npm:
+    needs: [plan, benchmark]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          cache: pnpm
       - run: npm install -g npm@latest
-      - run: bun install --frozen-lockfile
-      - run: bun run build:packages
-      - run: bun run test && bun run test:node
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:packages
+      - run: pnpm run test && pnpm run test:node
       - name: Publish @quiescent/* packages in topological order (OIDC trusted publishing)
         env:
           PACKAGE_DIRS: ${{ needs.plan.outputs.packages }}
@@ -102,7 +126,7 @@ jobs:
           path: dist-go/qgraph-${{ matrix.goos }}-${{ matrix.goarch }}
 
   github-release:
-    needs: [plan, publish-npm, build-go-client]
+    needs: [plan, benchmark, publish-npm, build-go-client]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -114,7 +138,17 @@ jobs:
           path: release-assets
           merge-multiple: true
       - run: cp apps/offline-viewer/index.html release-assets/quiescent-offline-viewer.html
+      - name: Assemble release notes with recorded speed benchmarks
+        env:
+          CHANGELOG: ${{ needs.plan.outputs.changelog }}
+        run: |
+          {
+            printf '%s\n\n' "$CHANGELOG"
+            cat release-assets/latest.md
+          } > release-notes.md
+          mv release-assets/latest.json release-assets/benchmarks-latest.json
+          mv release-assets/latest.md release-assets/benchmarks-latest.md
       - uses: softprops/action-gh-release@v2
         with:
-          body: ${{ needs.plan.outputs.changelog }}
+          body_path: release-notes.md
           files: release-assets/*

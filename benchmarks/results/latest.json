@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0.0",
+  "recorded_at": "2026-12-21T18:40:20.358Z",
+  "iterations": 50,
+  "warmup": 5,
+  "corpus": {
+    "path": "benchmarks/synthetic-wiki",
+    "nodes": 146,
+    "edges": 583
+  },
+  "environment": {
+    "node": "v24.22.2",
+    "go_version": "go version go1.26.5 linux/amd64",
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 16
+  },
+  "results": [
+    {
+      "name": "@quiescent/graph: scanWiki",
+      "iterations": 50,
+      "min_ms": 3.84,
+      "p50_ms": 4.977,
+      "p95_ms": 7.182,
+      "mean_ms": 5.323,
+      "max_ms": 8.029,
+      "ops_per_sec": 187.9
+    },
+    {
+      "name": "@quiescent/graph: queryGraph (2-hop BFS)",
+      "iterations": 50,
+      "min_ms": 0.187,
+      "p50_ms": 0.245,
+      "p95_ms": 0.391,
+      "mean_ms": 0.264,
+      "max_ms": 0.57,
+      "ops_per_sec": 3790.5
+    },
+    {
+      "name": "@quiescent/graph: searchGraph (lexical BM25)",
+      "iterations": 50,
+      "min_ms": 1.345,
+      "p50_ms": 1.742,
+      "p95_ms": 2.646,
+      "mean_ms": 1.914,
+      "max_ms": 3.015,
+      "ops_per_sec": 522.5
+    },
+    {
+      "name": "@quiescent/graph: searchGraph (hybrid RRF)",
+      "iterations": 50,
+      "min_ms": 4.418,
+      "p50_ms": 4.633,
+      "p95_ms": 7.026,
+      "mean_ms": 4.931,
+      "max_ms": 8.143,
+      "ops_per_sec": 202.8
+    },
+    {
+      "name": "clients/go: qgraph-go -validate-only",
+      "iterations": 50,
+      "min_ms": 12.888,
+      "p50_ms": 14.99,
+      "p95_ms": 26.86,
+      "mean_ms": 15.935,
+      "max_ms": 28.77,
+      "ops_per_sec": 62.8
+    },
+    {
+      "name": "@quiescent/agent-routes: handleWikiRequest (.md public)",
+      "iterations": 50,
+      "min_ms": 0.06,
+      "p50_ms": 0.084,
+      "p95_ms": 0.142,
+      "mean_ms": 0.094,
+      "max_ms": 0.269,
+      "ops_per_sec": 10582.8
+    },
+    {
+      "name": "@quiescent/agent-routes: handleWikiRequest (agent-402 challenge)",
+      "iterations": 50,
+      "min_ms": 0.07,
+      "p50_ms": 0.102,
+      "p95_ms": 0.154,
+      "mean_ms": 0.108,
+      "max_ms": 0.225,
+      "ops_per_sec": 9273.3
+    },
+    {
+      "name": "@quiescent/agent-routes: handleWikiRequest (private 404)",
+      "iterations": 50,
+      "min_ms": 0.049,
+      "p50_ms": 0.056,
+      "p95_ms": 0.1,
+      "mean_ms": 0.063,
+      "max_ms": 0.15,
+      "ops_per_sec": 15956
+    },
+    {
+      "name": "@quiescent/agent-routes: handleIndexRequest (/index.json)",
+      "iterations": 50,
+      "min_ms": 0.276,
+      "p50_ms": 0.38,
+      "p95_ms": 0.466,
+      "mean_ms": 0.418,
+      "max_ms": 2.106,
+      "ops_per_sec": 2389.7
+    }
+  ]
+}

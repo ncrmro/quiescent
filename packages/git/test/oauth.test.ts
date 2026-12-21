@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { authorizeUrl, exchangeCode, refreshToken, type OAuthConfig } from "../src/oauth.ts";
 import { createMockFetch } from "./mock-fetch.ts";
 
@@ -18,12 +18,11 @@ describe("authorizeUrl", () => {
   });
 
   test("codeberg and self-hosted forgejo", () => {
-    expect(authorizeUrl({ ...base, kind: "codeberg" }, "s")).toStartWith(
-      "https://codeberg.org/login/oauth/authorize",
-    );
+    expect(authorizeUrl({ ...base, kind: "codeberg" }, "s")?.startsWith("https://codeberg.org/login/oauth/authorize")).toBe(true);
     expect(
-      authorizeUrl({ ...base, kind: "forgejo", baseUrl: "https://git.example" }, "s"),
-    ).toStartWith("https://git.example/login/oauth/authorize");
+      authorizeUrl({ ...base, kind: "forgejo", baseUrl: "https://git.example" }, "s")
+        .startsWith("https://git.example/login/oauth/authorize"),
+    ).toBe(true);
   });
 });
 
@@ -74,7 +73,7 @@ describe("refreshToken", () => {
     const tokens = await refreshToken({ ...base, kind: "codeberg", fetch: mockFetch }, "rt1");
     expect(tokens.accessToken).toBe("at2");
     expect(tokens.expiresAt).toBeUndefined();
-    expect(requests[0]?.url).toStartWith("https://codeberg.org/");
+    expect(requests[0]?.url?.startsWith("https://codeberg.org/")).toBe(true);
     expect(requests[0]?.body).toMatchObject({ grant_type: "refresh_token", refresh_token: "rt1" });
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { MissingAuthorEmailError, serviceTokenSource } from "../src/auth.ts";
 import { listUserDrafts, saveDraft, type Draft } from "../src/drafts.ts";
 import type { Env } from "../src/env.ts";
