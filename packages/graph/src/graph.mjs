@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { normalizeFilterSet, resolveNodeSource } from "./search.mjs";
 
 export const SCHEMA_VERSION = "1.0.0";
 const NODE_ID_RE = /^[A-Z][A-Za-z0-9]*:[a-z0-9][a-z0-9-]*$/;
@@ -384,6 +385,9 @@ export function queryGraph(
     excludeHubTypes = ["Index"],
     excludeIntermediateEdges = ["Mentions"],
     limit = 100,
+    sources = null,
+    types = null,
+    edgeTypes = null,
   } = {},
 ) {
   const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -392,6 +396,20 @@ export function queryGraph(
   }
   const hubSet = new Set(excludeHubTypes);
   const skipEdgeSet = new Set(excludeIntermediateEdges);
+  const sourceSet = normalizeFilterSet(sources, { lowercase: true, allowWildcard: true });
+  const typeSet = normalizeFilterSet(types, { lowercase: true });
+  const edgeTypeSet = normalizeFilterSet(edgeTypes, { lowercase: true });
+
+  const isEdgeAllowed = (edgeType) =>
+    edgeTypeSet === null || edgeTypeSet.has(String(edgeType || "").toLowerCase());
+
+  const isNeighborAllowed = (node) => {
+    if (!node) return false;
+    if (hubSet.has(node.type)) return false;
+    if (sourceSet !== null && !sourceSet.has(resolveNodeSource(node))) return false;
+    if (typeSet !== null && !typeSet.has(String(node.type || "").toLowerCase())) return false;
+    return true;
+  };
 
   const adj = new Map();
   const pushAdj = (a, b, edgeType) => {
@@ -399,6 +417,7 @@ export function queryGraph(
     adj.get(a).push({ to: b, type: edgeType });
   };
   for (const e of graph.edges) {
+    if (!isEdgeAllowed(e.type)) continue;
     pushAdj(e.from, e.to, e.type);
     if (!directed) pushAdj(e.to, e.from, e.type);
   }
@@ -423,7 +442,7 @@ export function queryGraph(
     if (depth > 0 && hubSet.has(nodeById.get(cur)?.type)) continue;
     for (const { to: next, type: edgeType } of adj.get(cur) || []) {
       if (depth > 0 && skipEdgeSet.has(edgeType)) continue;
-      if (hubSet.has(nodeById.get(next)?.type)) continue;
+      if (!isNeighborAllowed(nodeById.get(next))) continue;
       if (!visited.has(next)) {
         visited.set(next, depth + 1);
         queue.push(next);
@@ -437,7 +456,7 @@ export function queryGraph(
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   const edges = graph.edges
-    .filter((e) => visited.has(e.from) && visited.has(e.to))
+    .filter((e) => visited.has(e.from) && visited.has(e.to) && isEdgeAllowed(e.type))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   return {

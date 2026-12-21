@@ -17,6 +17,8 @@
     "./graph": "./src/graph.mjs",
     "./search": "./src/search.mjs",
     "./embeddings": "./src/embeddings.mjs",
+    "./snapshot": "./src/snapshot.mjs",
+    "./bitemporal-sql": "./src/bitemporal-sql.mjs",
     "./schema": "./schema/graph.schema.json",
     "./mcp": "./mcp-tools.json"
   },
@@ -30,8 +32,8 @@
     "access": "public"
   },
   "scripts": {
-    "build": "node --check bin/qgraph.mjs && node --check src/index.mjs",
-    "test": "node --test test/graph.test.mjs",
-    "typecheck": "node --check src/graph.mjs src/search.mjs src/embeddings.mjs bin/qgraph.mjs"
+    "build": "node --check bin/qgraph.mjs && node --check src/index.mjs src/snapshot.mjs src/bitemporal-sql.mjs",
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "node --check src/graph.mjs src/search.mjs src/embeddings.mjs src/snapshot.mjs src/bitemporal-sql.mjs bin/qgraph.mjs"
   }
 }

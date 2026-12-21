@@ -1,0 +1,226 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quiescent.dev/schemas/quiescent.policy.schema.json",
+  "title": "Quiescent Vendor-Neutral Policy",
+  "description": "Canonical vendor-neutral routing, boundary-tier, cache-isolation, and x402 payment policy for Quiescent deployments across Cloudflare Workers, Ocean k3s + Envoy Gateway, Astro/Next.js SSR, and local CLI / DuckDB-Wasm.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "site",
+    "storage",
+    "boundaries",
+    "routes",
+    "cache",
+    "payment"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "baseUrl", "description"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "baseUrl": { "type": "string", "format": "uri" },
+        "description": { "type": "string" }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["graphSnapshotPath", "indexPath", "llmsTxtPath", "parquetPrefix"],
+      "properties": {
+        "graphSnapshotPath": { "type": "string", "minLength": 1 },
+        "indexPath": { "type": "string", "minLength": 1 },
+        "llmsTxtPath": { "type": "string", "minLength": 1 },
+        "parquetPrefix": { "type": "string", "minLength": 1 }
+      }
+    },
+    "boundaries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultTier", "tiers"],
+      "properties": {
+        "defaultTier": {
+          "type": "string",
+          "enum": ["local", "upstream"]
+        },
+        "tiers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["local", "upstream"],
+          "properties": {
+            "local": {
+              "$ref": "#/definitions/tierPolicy"
+            },
+            "upstream": {
+              "allOf": [
+                { "$ref": "#/definitions/tierPolicy" },
+                {
+                  "required": ["allowlistRoutes"],
+                  "properties": {
+                    "allowlistRoutes": {
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "routes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["search", "index", "llms", "markdown"],
+      "properties": {
+        "search": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "enabled", "defaultHops", "maxHops", "maxLimit"],
+          "properties": {
+            "path": { "type": "string", "pattern": "^/" },
+            "enabled": { "type": "boolean" },
+            "defaultHops": { "type": "integer", "minimum": 0, "maximum": 10 },
+            "maxHops": { "type": "integer", "minimum": 0, "maximum": 10 },
+            "maxLimit": { "type": "integer", "minimum": 1, "maximum": 1000 }
+          }
+        },
+        "index": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "enabled"],
+          "properties": {
+            "path": { "type": "string", "pattern": "^/" },
+            "enabled": { "type": "boolean" }
+          }
+        },
+        "llms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "enabled"],
+          "properties": {
+            "path": { "type": "string", "pattern": "^/" },
+            "enabled": { "type": "boolean" }
+          }
+        },
+        "markdown": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["contentNegotiation", "acceptHeader"],
+          "properties": {
+            "contentNegotiation": { "type": "boolean" },
+            "acceptHeader": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authenticated", "public"],
+      "properties": {
+        "authenticated": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cacheControl", "vary"],
+          "properties": {
+            "cacheControl": {
+              "type": "string",
+              "pattern": "(?=.*\\bprivate\\b)(?=.*\\bno-store\\b)"
+            },
+            "vary": {
+              "type": "array",
+              "minItems": 3,
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "public": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cacheControl", "vary"],
+          "properties": {
+            "cacheControl": { "type": "string", "minLength": 1 },
+            "vary": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "payment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x402"],
+      "properties": {
+        "x402": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "network",
+            "currency",
+            "priceAtomic",
+            "payToEnv",
+            "facilitatorApiKeyEnv",
+            "gatedPaths"
+          ],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "network": { "type": "string", "minLength": 1 },
+            "currency": { "type": "string", "minLength": 1 },
+            "priceAtomic": { "type": "string", "pattern": "^[0-9]+$" },
+            "payToEnv": { "type": "string", "minLength": 1 },
+            "facilitatorApiKeyEnv": { "type": "string", "minLength": 1 },
+            "gatedPaths": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^/" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "tierPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowBoundaries",
+        "allowSearch",
+        "allowRawMarkdown",
+        "allowSpa",
+        "requireAuth"
+      ],
+      "properties": {
+        "allowBoundaries": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "allowSources": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "allowSearch": { "type": "boolean" },
+        "allowRawMarkdown": { "type": "boolean" },
+        "allowSpa": { "type": "boolean" },
+        "requireAuth": { "type": "boolean" },
+        "allowlistRoutes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "./schemas/quiescent.policy.schema.json",
+  "version": "1.0",
+  "site": {
+    "name": "Quiescent Knowledge Graph",
+    "baseUrl": "https://wiki.ncrmro.com",
+    "description": "Local-first, agent-readable Markdown knowledge graph with boundary tiers and x402 gating."
+  },
+  "storage": {
+    "graphSnapshotPath": "graph.json",
+    "indexPath": "index.json",
+    "llmsTxtPath": "llms.txt",
+    "parquetPrefix": "snapshots/"
+  },
+  "boundaries": {
+    "defaultTier": "upstream",
+    "tiers": {
+      "local": {
+        "allowBoundaries": ["public", "upstream-ok", "private", "internal"],
+        "allowSources": ["*"],
+        "allowSearch": true,
+        "allowRawMarkdown": true,
+        "allowSpa": true,
+        "requireAuth": false
+      },
+      "upstream": {
+        "allowBoundaries": ["public", "upstream-ok"],
+        "allowSources": ["wiki", "eonmun", "trips"],
+        "allowSearch": false,
+        "allowRawMarkdown": false,
+        "allowSpa": false,
+        "requireAuth": true,
+        "allowlistRoutes": [
+          "/index.json",
+          "/llms.txt",
+          "/Organization/*"
+        ]
+      }
+    }
+  },
+  "routes": {
+    "search": {
+      "path": "/api/search",
+      "enabled": true,
+      "defaultHops": 2,
+      "maxHops": 4,
+      "maxLimit": 50
+    },
+    "index": {
+      "path": "/index.json",
+      "enabled": true
+    },
+    "llms": {
+      "path": "/llms.txt",
+      "enabled": true
+    },
+    "markdown": {
+      "contentNegotiation": true,
+      "acceptHeader": "text/markdown"
+    }
+  },
+  "cache": {
+    "authenticated": {
+      "cacheControl": "private, no-store",
+      "vary": ["Accept", "Authorization", "X-Payment"]
+    },
+    "public": {
+      "cacheControl": "public, max-age=60, stale-while-revalidate=300",
+      "vary": ["Accept"]
+    }
+  },
+  "payment": {
+    "x402": {
+      "enabled": true,
+      "network": "base-sepolia",
+      "currency": "USDC",
+      "priceAtomic": "1000",
+      "payToEnv": "X402_PAY_TO",
+      "facilitatorApiKeyEnv": "X402_FACILITATOR_API_KEY",
+      "gatedPaths": [
+        "/Idea/",
+        "/Opportunity/",
+        "/org/"
+      ]
+    }
+  }
+}

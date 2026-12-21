@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quiescent-edge-worker",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  // Non-secret runtime configuration.
+  // Boundary tier fails closed to "upstream" unless explicitly overridden on a trusted local/preview deployment.
+  "vars": {
+    "QUIESCENT_DEFAULT_TIER": "upstream",
+    "X402_FACILITATOR_URL": "https://x402.org/facilitator/verify"
+  },
+  // R2 bucket storing graph.json, index.json, llms.txt, snapshots/<sha>/*.parquet, and markdown notes.
+  "r2_buckets": [
+    {
+      "binding": "QUIESCENT_SNAPSHOTS",
+      "bucket_name": "quiescent-snapshots",
+      "preview_bucket_name": "quiescent-snapshots-preview"
+    }
+  ]
+  // Secrets (provisioned via `wrangler secret put`, never committed):
+  //   - X402_PAY_TO                (EVM / Base settlement address for HTTP 402 challenges)
+  //   - X402_FACILITATOR_API_KEY   (API key for verifying x402 payment proofs)
+  //   - QUIESCENT_AUTH_TOKEN       (optional bearer token for authenticated private/upstream reads)
+}

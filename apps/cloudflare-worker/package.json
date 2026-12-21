@@ -1,0 +1,14 @@
+{
+  "name": "@quiescent/cloudflare-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker template for Quiescent R2 snapshots, boundary tiers, cache isolation, and x402 gating",
+  "scripts": {
+    "build": "node --check src/index.mjs",
+    "typecheck": "node --check src/index.mjs"
+  },
+  "dependencies": {
+    "@quiescent/agent-routes": "workspace:*"
+  }
+}

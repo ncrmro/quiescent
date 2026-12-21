@@ -14,6 +14,8 @@
       "types": "./src/types.d.ts",
       "default": "./src/core.mjs"
     },
+    "./policy": "./src/policy.mjs",
+    "./cloudflare": "./src/cloudflare-worker.mjs",
     "./astro": "./src/astro-md-route.mjs",
     "./astro-index": "./src/astro-index-route.mjs",
     "./nextjs": "./src/nextjs-route.mjs"
@@ -26,8 +28,8 @@
     "access": "public"
   },
   "scripts": {
-    "build": "node --check src/core.mjs src/astro-md-route.mjs src/astro-index-route.mjs src/nextjs-route.mjs",
-    "test": "node --test test/agent-routes.test.mjs",
-    "typecheck": "node --check src/core.mjs src/astro-md-route.mjs src/astro-index-route.mjs src/nextjs-route.mjs"
+    "build": "node --check src/core.mjs src/policy.mjs src/cloudflare-worker.mjs src/astro-md-route.mjs src/astro-index-route.mjs src/nextjs-route.mjs",
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "node --check src/core.mjs src/policy.mjs src/cloudflare-worker.mjs src/astro-md-route.mjs src/astro-index-route.mjs src/nextjs-route.mjs"
   }
 }

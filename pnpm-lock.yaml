@@ -189,6 +189,12 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@26.6.12)(supports-color@10.2.2)(yaml@2.9.1)
 
+  apps/cloudflare-worker:
+    dependencies:
+      '@quiescent/agent-routes':
+        specifier: workspace:*
+        version: link:../../packages/agent-routes
+
   apps/web:
     dependencies:
       '@astrojs/cloudflare':
@@ -229,6 +235,12 @@ importers:
   packages/agent-routes: {}
 
   packages/auth-pkce: {}
+
+  packages/connectors:
+    dependencies:
+      '@quiescent/auth-pkce':
+        specifier: workspace:*
+        version: link:../auth-pkce
 
   packages/editor:
     dependencies:

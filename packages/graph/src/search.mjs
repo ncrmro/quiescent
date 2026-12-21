@@ -15,6 +15,67 @@ export function tokenize(text) {
     .filter((t) => t.length > 1 && !STOPWORDS.has(t));
 }
 
+/**
+ * Resolve the normalized lowercase datasource identifier for a graph node.
+ * Checks `node.properties?.source || node.properties?.connector || node.provenance?.source || "wiki"`.
+ */
+export function resolveNodeSource(node) {
+  const raw =
+    node?.properties?.source ||
+    node?.properties?.connector ||
+    node?.provenance?.source ||
+    "wiki";
+  return String(raw).trim().toLowerCase() || "wiki";
+}
+
+/**
+ * Normalize a filter value (string, comma-separated string, or string[]) into a Set,
+ * or `null` when no filtering should be applied.
+ * An explicit empty array `[]` returns an empty `Set()` (fail-closed: matches nothing).
+ */
+export function normalizeFilterSet(value, { lowercase = true, allowWildcard = false } = {}) {
+  if (value === undefined || value === null) return null;
+  if (Array.isArray(value)) {
+    const items = value.map((v) => String(v).trim()).filter(Boolean);
+    if (items.length === 0) return new Set();
+    if (allowWildcard && items.includes("*")) return null;
+    return new Set(lowercase ? items.map((s) => s.toLowerCase()) : items);
+  }
+  const str = String(value).trim();
+  if (!str) return null;
+  const items = str
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (items.length === 0) return null;
+  if (allowWildcard && items.includes("*")) return null;
+  return new Set(lowercase ? items.map((s) => s.toLowerCase()) : items);
+}
+
+function filterCandidateNodes(graph, { sources = null, types = null, edgeTypes = null } = {}) {
+  const sourceSet = normalizeFilterSet(sources, { lowercase: true, allowWildcard: true });
+  const typeSet = normalizeFilterSet(types, { lowercase: true });
+  const edgeTypeSet = normalizeFilterSet(edgeTypes, { lowercase: true });
+
+  let allowedEdgeNodeIds = null;
+  if (edgeTypeSet !== null) {
+    allowedEdgeNodeIds = new Set();
+    for (const edge of graph.edges || []) {
+      if (edgeTypeSet.has(String(edge.type || "").toLowerCase())) {
+        allowedEdgeNodeIds.add(edge.from);
+        allowedEdgeNodeIds.add(edge.to);
+      }
+    }
+  }
+
+  return (graph.nodes || []).filter((node) => {
+    if (sourceSet !== null && !sourceSet.has(resolveNodeSource(node))) return false;
+    if (typeSet !== null && !typeSet.has(String(node.type || "").toLowerCase())) return false;
+    if (allowedEdgeNodeIds !== null && !allowedEdgeNodeIds.has(node.id)) return false;
+    return true;
+  });
+}
+
 function nodeToDocument(node) {
   const propsText = Object.entries(node.properties || {})
     .map(([k, v]) => `${k} ${Array.isArray(v) ? v.join(" ") : v}`)
@@ -28,11 +89,18 @@ function nodeToDocument(node) {
 /**
  * Local BM25 lexical search over graph nodes.
  */
-export function lexicalSearch(graph, query, { limit = 10, k1 = 1.5, b = 0.75 } = {}) {
+export function lexicalSearch(
+  graph,
+  query,
+  { limit = 10, k1 = 1.5, b = 0.75, sources = null, types = null, edgeTypes = null } = {}
+) {
   const qTokens = tokenize(query);
   if (qTokens.length === 0) return [];
 
-  const docs = graph.nodes.map((node) => {
+  const candidateNodes = filterCandidateNodes(graph, { sources, types, edgeTypes });
+  if (candidateNodes.length === 0) return [];
+
+  const docs = candidateNodes.map((node) => {
     const tokens = tokenize(nodeToDocument(node));
     const tf = new Map();
     for (const t of tokens) tf.set(t, (tf.get(t) || 0) + 1);
@@ -66,6 +134,7 @@ export function lexicalSearch(graph, query, { limit = 10, k1 = 1.5, b = 0.75 } =
         id: d.node.id,
         type: d.node.type,
         label: d.node.label,
+        source: resolveNodeSource(d.node),
         score: Number(score.toFixed(6)),
         lexical_score: Number(score.toFixed(6)),
         provenance: d.node.provenance,
@@ -84,13 +153,21 @@ export function lexicalSearch(graph, query, { limit = 10, k1 = 1.5, b = 0.75 } =
 export async function searchGraph(
   graph,
   query,
-  { mode = "lexical", limit = 10, embeddingProvider = null, rrfK = 60 } = {}
+  {
+    mode = "lexical",
+    limit = 10,
+    embeddingProvider = null,
+    rrfK = 60,
+    sources = null,
+    types = null,
+    edgeTypes = null,
+  } = {}
 ) {
   if (mode === "lexical") {
     return {
       mode: "lexical",
       query,
-      results: lexicalSearch(graph, query, { limit }),
+      results: lexicalSearch(graph, query, { limit, sources, types, edgeTypes }),
     };
   }
 
@@ -99,13 +176,24 @@ export async function searchGraph(
   }
 
   const provider = embeddingProvider || createEmbeddingProvider();
-  const lexAll = lexicalSearch(graph, query, { limit: graph.nodes.length });
+  const candidateNodes = filterCandidateNodes(graph, { sources, types, edgeTypes });
+  if (candidateNodes.length === 0) {
+    return {
+      mode: "hybrid",
+      provider: provider.name,
+      query,
+      results: [],
+    };
+  }
+
+  const filteredGraph = { ...graph, nodes: candidateNodes };
+  const lexAll = lexicalSearch(filteredGraph, query, { limit: candidateNodes.length });
   const lexRank = new Map(lexAll.map((r, idx) => [r.id, { rank: idx + 1, score: r.score }]));
 
-  const docTexts = graph.nodes.map((n) => nodeToDocument(n));
+  const docTexts = candidateNodes.map((n) => nodeToDocument(n));
   const [queryVec, ...docVecs] = await provider.embed([query, ...docTexts]);
 
-  const semScored = graph.nodes.map((node, i) => ({
+  const semScored = candidateNodes.map((node, i) => ({
     node,
     semantic_score: Number(cosineSimilarity(queryVec, docVecs[i]).toFixed(6)),
   }));
@@ -114,7 +202,7 @@ export async function searchGraph(
     semScored.map((r, idx) => [r.node.id, { rank: idx + 1, score: r.semantic_score }])
   );
 
-  const fused = graph.nodes.map((node) => {
+  const fused = candidateNodes.map((node) => {
     const lex = lexRank.get(node.id);
     const sem = semRank.get(node.id);
     const rrf =
@@ -125,6 +213,7 @@ export async function searchGraph(
       id: node.id,
       type: node.type,
       label: node.label,
+      source: resolveNodeSource(node),
       score: Number(rrf.toFixed(6)),
       lexical_score: lex ? lex.score : 0,
       semantic_score: sem ? sem.score : 0,

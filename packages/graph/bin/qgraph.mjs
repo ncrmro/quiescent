@@ -4,6 +4,7 @@ import path from "node:path";
 import { scanWiki, queryGraph, readWikiMarkdown } from "../src/graph.mjs";
 import { searchGraph } from "../src/search.mjs";
 import { createEmbeddingProvider } from "../src/embeddings.mjs";
+import { createSnapshot } from "../src/snapshot.mjs";
 
 function parseArgs(argv) {
   const positionals = [];
@@ -31,6 +32,7 @@ function usage() {
     [
       "Usage:",
       "  qgraph scan <wiki-dir> [--out graph.json]",
+      "  qgraph snapshot <wiki-dir> --out <dir> [--commit <sha>] [--branch <branch>] [--tx-time <iso>] [--repo <name>] [--backend auto|duckdb|ndjson]",
       "  qgraph query <graph.json> <node-id> [--hops 2] [--directed]",
       "  qgraph search <graph.json> <query> [--mode lexical|hybrid] [--limit 10] [--provider hash|openai]",
       "  qgraph read <wiki-dir> <relative-md-path>",
@@ -57,6 +59,21 @@ async function main() {
     } else {
       process.stdout.write(json);
     }
+    return;
+  }
+
+  if (cmd === "snapshot") {
+    const [wikiDir] = positionals;
+    if (!wikiDir || !flags.out) usage();
+    const summary = createSnapshot(wikiDir, {
+      outDir: flags.out,
+      commitSha: typeof flags.commit === "string" ? flags.commit : undefined,
+      branch: typeof flags.branch === "string" ? flags.branch : undefined,
+      txTime: typeof flags["tx-time"] === "string" ? flags["tx-time"] : undefined,
+      repoName: typeof flags.repo === "string" ? flags.repo : undefined,
+      backend: typeof flags.backend === "string" ? flags.backend : "auto",
+    });
+    process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
     return;
   }
 
