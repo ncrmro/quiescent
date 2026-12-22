@@ -129,3 +129,40 @@ test("projectEntityLinks joins Immich photos to Person and Home nodes and suppor
   assert.ok(defaultEdges.some((e) => e.from === "PhotoAsset:a1" && e.to === "Person:alex" && e.type === "Depicts"));
   assert.ok(defaultEdges.some((e) => e.from === "PhotoAsset:a1" && e.to === "Home:austin" && e.type === "TakenAt"));
 });
+
+test("real immich.assetsToGraphNodes() output projects Depicts and TakenAt edges and respects stronger contradictory evidence", () => {
+  const immich = createImmichConnector({
+    baseUrl: "https://photos.example.test",
+    apiKey: "im-key",
+    fetch: async () => new Response("{}", { status: 200 }),
+  });
+
+  const wikiGraph = {
+    nodes: [
+      { id: "Person:johnny", type: "Person", label: "Johnny", properties: { immich_person_id: "imm-p-9" } },
+      { id: "Home:austin", type: "Home", label: "Austin House", properties: { lat: 30.2672, lon: -97.7431, radius_m: 300, city: "Austin" } },
+    ],
+  };
+
+  const projectedNodes = immich.assetsToGraphNodes([
+    {
+      id: "asset-near",
+      originalFileName: "greenhouse.jpg",
+      exifInfo: { city: "Austin", latitude: 30.2674, longitude: -97.7432 },
+      people: [{ id: "imm-p-9", name: "Johnny" }],
+    },
+    {
+      id: "asset-far-same-city",
+      originalFileName: "airport.jpg",
+      exifInfo: { city: "Austin", latitude: 30.1945, longitude: -97.6699 },
+      people: [{ id: "imm-p-other", name: "Johnny" }],
+    },
+  ]);
+
+  const edges = projectEntityLinks(wikiGraph, projectedNodes);
+  assert.ok(edges.some((e) => e.from === "PhotoAsset:asset-near" && e.to === "Person:johnny" && e.type === "Depicts"));
+  assert.ok(edges.some((e) => e.from === "PhotoAsset:asset-near" && e.to === "Home:austin" && e.type === "TakenAt"));
+  // Contradictory personId and outside-geofence coordinates must NOT fall back to weak name/city match
+  assert.ok(!edges.some((e) => e.from === "PhotoAsset:asset-far-same-city" && e.to === "Person:johnny"));
+  assert.ok(!edges.some((e) => e.from === "PhotoAsset:asset-far-same-city" && e.to === "Home:austin"));
+});

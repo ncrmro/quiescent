@@ -279,29 +279,32 @@ export function createForgejoConnector({
     },
 
     /** O(1) headline stats (open issues across orgs + accessible repos via X-Total-Count). */
-    async stats() {
+    async stats({ timeoutMs } = {}) {
+      const reqOpts = timeoutMs ? { timeoutMs, returnHeaders: true } : { returnHeaders: true };
       const [issuesRes, reposRes] = await Promise.all([
         client.request("/api/v1/repos/issues/search", {
-          query: { state: "open", limit: 1 },
-          returnHeaders: true,
+          ...reqOpts,
+          query: { state: "open", type: "issues", limit: 1 },
         }),
         client.request("/api/v1/user/repos", {
+          ...reqOpts,
           query: { limit: 1 },
-          returnHeaders: true,
         }),
       ]);
-      const parseCount = (res) => {
+      const parseHeaderCount = (res) => {
         const rawHeader = res?.headers?.get?.("x-total-count");
         const parsed = Number.parseInt(rawHeader ?? "", 10);
-        if (Number.isFinite(parsed) && parsed >= 0) return parsed;
-        return Array.isArray(res?.data) ? res.data.length : 0;
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
       };
+      const openIssues = parseHeaderCount(issuesRes);
+      const repos = parseHeaderCount(reposRes);
+      const degraded = openIssues === null || repos === null;
       return {
         source: "forgejo",
-        status: "ok",
+        status: degraded ? "degraded" : "ok",
         counts: {
-          open_issues: parseCount(issuesRes),
-          repos: parseCount(reposRes),
+          ...(openIssues !== null ? { open_issues: openIssues } : {}),
+          ...(repos !== null ? { repos } : {}),
         },
         updatedAt: new Date().toISOString(),
       };

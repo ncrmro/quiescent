@@ -170,16 +170,20 @@ export function createJellyfinConnector({
     },
 
     /** O(1) headline stats (movies, series, albums, songs via /Items/Counts). */
-    async stats() {
-      const data = await client.request("/Items/Counts");
+    async stats({ timeoutMs } = {}) {
+      const data = await client.request("/Items/Counts", timeoutMs ? { timeoutMs } : {});
+      const finiteOrZero = (v) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      };
       return {
         source: "jellyfin",
         status: "ok",
         counts: {
-          movies: Number(data?.MovieCount ?? 0),
-          series: Number(data?.SeriesCount ?? 0),
-          albums: Number(data?.AlbumCount ?? 0),
-          songs: Number(data?.SongCount ?? 0),
+          movies: finiteOrZero(data?.MovieCount),
+          series: finiteOrZero(data?.SeriesCount),
+          albums: finiteOrZero(data?.AlbumCount),
+          songs: finiteOrZero(data?.SongCount),
         },
         updatedAt: new Date().toISOString(),
       };

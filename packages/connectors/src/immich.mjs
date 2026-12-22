@@ -217,6 +217,15 @@ export function createImmichConnector({
             immichId: id,
             mediaType: asset.type || "IMAGE",
             fileCreatedAt: asset.fileCreatedAt ?? null,
+            ...(asset.exifInfo?.city ? { city: asset.exifInfo.city } : {}),
+            ...(typeof asset.exifInfo?.latitude === "number" ? { latitude: asset.exifInfo.latitude } : {}),
+            ...(typeof asset.exifInfo?.longitude === "number" ? { longitude: asset.exifInfo.longitude } : {}),
+            ...(Array.isArray(asset.people) && asset.people.length > 0
+              ? {
+                  personIds: asset.people.map((p) => p?.id).filter(Boolean),
+                  people: asset.people.map((p) => (typeof p === "string" ? p : p?.name)).filter(Boolean),
+                }
+              : {}),
             url: `${client.baseUrl}/photos/${encodeURIComponent(id)}`,
           },
           provenancePath: `PhotoAsset/${id}`,
@@ -288,19 +297,30 @@ export function createImmichConnector({
     },
 
     /** O(1) headline stats (photos, videos, usage bytes, and named people). */
-    async stats() {
-      const [serverStats, people] = await Promise.all([
-        client.request("/api/server/statistics"),
-        connector.listPeople().catch(() => []),
+    async stats({ timeoutMs } = {}) {
+      const reqOpts = timeoutMs ? { timeoutMs } : {};
+      let peopleFailed = false;
+      const [serverStats, peopleRes] = await Promise.all([
+        client.request("/api/server/statistics", reqOpts),
+        client.request("/api/people", reqOpts).catch(() => {
+          peopleFailed = true;
+          return null;
+        }),
       ]);
+      const finiteOrZero = (v) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      };
+      const rawPeople = Array.isArray(peopleRes) ? peopleRes : Array.isArray(peopleRes?.people) ? peopleRes.people : [];
+      const namedPeople = rawPeople.filter((p) => typeof p?.name === "string" && p.name.trim().length > 0).length;
       return {
         source: "immich",
-        status: "ok",
+        status: peopleFailed ? "degraded" : "ok",
         counts: {
-          photos: Number(serverStats?.photos ?? 0),
-          videos: Number(serverStats?.videos ?? 0),
-          usage_bytes: Number(serverStats?.usage ?? 0),
-          people: Array.isArray(people) ? people.length : 0,
+          photos: finiteOrZero(serverStats?.photos),
+          videos: finiteOrZero(serverStats?.videos),
+          usage_bytes: finiteOrZero(serverStats?.usage),
+          ...(!peopleFailed ? { people: namedPeople } : {}),
         },
         updatedAt: new Date().toISOString(),
       };

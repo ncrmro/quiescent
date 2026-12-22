@@ -634,7 +634,7 @@ export function computeNodeRollups(graph, { sources = null } = {}) {
   const sourceSet = cleanedSources && !cleanedSources.includes("*") ? new Set(cleanedSources) : null;
 
   const nodeById = new Map();
-  const global_by_source = {};
+  const global_by_source = Object.create(null);
   for (const node of nodes) {
     if (!node?.id) continue;
     const src = resolveNodeSource(node);
@@ -643,10 +643,14 @@ export function computeNodeRollups(graph, { sources = null } = {}) {
     global_by_source[src] = (global_by_source[src] || 0) + 1;
   }
 
-  const node_counts = {};
+  const node_counts = Object.create(null);
   const ensure = (id) => {
     if (!node_counts[id]) {
-      node_counts[id] = { total: 0, by_source: {}, by_edge_type: {} };
+      node_counts[id] = {
+        total: 0,
+        by_source: Object.create(null),
+        by_edge_type: Object.create(null),
+      };
     }
     return node_counts[id];
   };
@@ -682,9 +686,18 @@ export function computeNodeRollups(graph, { sources = null } = {}) {
     recordLink(edge.to, edge.from, fromRec.source, etype);
   }
 
+  const plainCounts = {};
+  for (const [id, c] of Object.entries(node_counts)) {
+    plainCounts[id] = {
+      total: c.total,
+      by_source: { ...c.by_source },
+      by_edge_type: { ...c.by_edge_type },
+    };
+  }
+
   return {
     total_nodes: nodeById.size,
-    global_by_source,
-    node_counts,
+    global_by_source: { ...global_by_source },
+    node_counts: plainCounts,
   };
 }

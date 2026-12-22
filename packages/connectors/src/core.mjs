@@ -561,13 +561,13 @@ export async function collectConnectorStats(connectors = [], { timeoutMs = 2500 
     }),
   );
 
-  const stats = {};
+  const stats = Object.create(null);
   const degraded_sources = [];
   for (const item of settled) {
     stats[item.source] = item.entry;
     if (!item.ok) degraded_sources.push(item.source);
   }
-  return { stats, degraded_sources, updatedAt };
+  return { stats: { ...stats }, degraded_sources, updatedAt };
 }
 
 /** Great-circle distance in meters between two WGS84 coordinates. */
@@ -586,6 +586,12 @@ function normLower(v) {
   return typeof v === "string" ? v.trim().toLowerCase() : "";
 }
 
+function finiteNumber(v) {
+  if (v === null || v === undefined || v === "") return Number.NaN;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : Number.NaN;
+}
+
 function matchPersonEdge(wikiNode, connNode) {
   if (wikiNode.type !== "Person") return null;
   const wp = wikiNode.properties || {};
@@ -595,8 +601,10 @@ function matchPersonEdge(wikiNode, connNode) {
     normLower(cp.immichPersonId || cp.immich_person_id),
     ...(Array.isArray(cp.personIds) ? cp.personIds.map(normLower) : []),
   ].filter(Boolean);
-  if (wikiImmichId && connImmichIds.includes(wikiImmichId)) {
-    return { type: "Depicts", properties: { match: "immich_person_id" } };
+  if (wikiImmichId && connImmichIds.length > 0) {
+    return connImmichIds.includes(wikiImmichId)
+      ? { type: "Depicts", properties: { match: "immich_person_id" } }
+      : null;
   }
   const wikiName = normLower(wikiNode.label);
   const connNames = [
@@ -613,15 +621,16 @@ function matchPlaceOrHomeEdge(wikiNode, connNode) {
   if (wikiNode.type !== "Home" && wikiNode.type !== "Place") return null;
   const wp = wikiNode.properties || {};
   const cp = connNode.properties || {};
-  const wLat = Number(wp.lat ?? wp.geo?.lat);
-  const wLon = Number(wp.lon ?? wp.lng ?? wp.geo?.lon ?? wp.geo?.lng);
-  const cLat = Number(cp.latitude ?? cp.lat);
-  const cLon = Number(cp.longitude ?? cp.lon ?? cp.lng);
-  const radius = Number(wp.radius_m ?? wp.geo?.radius_m ?? 250);
+  const wLat = finiteNumber(wp.lat ?? wp.geo?.lat);
+  const wLon = finiteNumber(wp.lon ?? wp.lng ?? wp.geo?.lon ?? wp.geo?.lng);
+  const cLat = finiteNumber(cp.latitude ?? cp.lat);
+  const cLon = finiteNumber(cp.longitude ?? cp.lon ?? cp.lng);
+  const rawRadius = finiteNumber(wp.radius_m ?? wp.geo?.radius_m);
+  const radius = Number.isFinite(rawRadius) ? Math.max(1, Math.min(50_000, rawRadius)) : 250;
   if (Number.isFinite(wLat) && Number.isFinite(wLon) && Number.isFinite(cLat) && Number.isFinite(cLon)) {
-    if (haversineMeters(wLat, wLon, cLat, cLon) <= radius) {
-      return { type: "TakenAt", properties: { match: "geofence" } };
-    }
+    return haversineMeters(wLat, wLon, cLat, cLon) <= radius
+      ? { type: "TakenAt", properties: { match: "geofence" } }
+      : null;
   }
   const wCity = normLower(wp.city);
   const cCity = normLower(cp.city);
