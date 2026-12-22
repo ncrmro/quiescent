@@ -1,0 +1,23 @@
+name: Sensor Calibration Request
+about: Request thermal or optical sensor calibration (validated by schema.json#/$defs/sensor-calibration)
+body:
+  - type: input
+    id: sensor_model
+    attributes:
+      label: Sensor Model
+      placeholder: OPT-4000
+    validations:
+      required: true
+  - type: input
+    id: calibration_hours
+    attributes:
+      label: Calibration Duration (hours)
+      placeholder: "24"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Calibration Summary
+    validations:
+      required: true

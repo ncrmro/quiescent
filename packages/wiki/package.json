@@ -37,6 +37,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@quiescent/connectors": "workspace:*",
     "d3-force": "^3.0.0",
     "github-slugger": "^2.0.0",
     "minisearch": "^7.1.0",

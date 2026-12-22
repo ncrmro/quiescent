@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Forgejo Issue Templates (Discriminated Union by Template Key)",
+  "description": "Co-located JSON Schema living beside Forgejo issue templates. Selecting the `template` key validates against the matching sub-object in `$defs`.",
+  "type": "object",
+  "x-discriminator": "template",
+  "oneOf": [
+    { "$ref": "#/$defs/sensor-calibration" },
+    { "$ref": "#/$defs/research-question" }
+  ],
+  "$defs": {
+    "sensor-calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["template", "repo", "title", "sensor_model", "calibration_hours", "summary"],
+      "properties": {
+        "template": { "const": "sensor-calibration" },
+        "repo": {
+          "type": "string",
+          "enum": ["partner-labs/telemetry", "acme/platform"]
+        },
+        "title": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "sensor_model": { "type": "string", "minLength": 2 },
+        "calibration_hours": { "type": "integer", "minimum": 1, "maximum": 168 },
+        "summary": { "type": "string", "minLength": 10 },
+        "related_uris": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "research-question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["template", "repo", "title", "hypothesis", "data_boundary"],
+      "properties": {
+        "template": { "const": "research-question" },
+        "repo": {
+          "type": "string",
+          "enum": ["partner-labs/telemetry", "acme/platform"]
+        },
+        "title": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "hypothesis": { "type": "string", "minLength": 10 },
+        "data_boundary": { "enum": ["public", "upstream-ok", "private", "local-only"] },
+        "references": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

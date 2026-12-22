@@ -1,0 +1,47 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+	"files": {
+		"includes": [
+			"packages/**/*.{ts,tsx,js,mjs}",
+			"apps/**/*.{ts,tsx,js,mjs}",
+			"examples/**/*.{ts,tsx,js,mjs}",
+			"scripts/**/*.{ts,tsx,js,mjs}",
+			"!**/dist",
+			"!**/.astro",
+			"!**/coverage",
+			"!**/node_modules",
+			"!**/e2e/evidence",
+			"!**/.local",
+			"!benchmarks/synthetic-wiki"
+		]
+	},
+	"assist": {
+		"enabled": false
+	},
+	"formatter": {
+		"enabled": false
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"complexity": {
+				"noExcessiveCognitiveComplexity": {
+					"level": "warn",
+					"options": {
+						"maxAllowedComplexity": 15
+					}
+				}
+			},
+			"style": {
+				"noNonNullAssertion": "off",
+				"useTemplate": "off",
+				"useNodejsImportProtocol": "off",
+				"noParameterAssign": "off"
+			},
+			"suspicious": {
+				"noExplicitAny": "off"
+			}
+		}
+	}
+}

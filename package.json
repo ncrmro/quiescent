@@ -11,17 +11,28 @@
     "test:node": "node --test packages/graph/test/*.test.mjs packages/agent-routes/test/*.test.mjs packages/auth-pkce/test/*.test.mjs packages/connectors/test/*.test.mjs",
     "test:go": "cd clients/go && go test -v ./...",
     "test:all": "pnpm run test && pnpm run test:node && pnpm run test:go",
+    "coverage": "node scripts/coverage-check.mjs",
+    "lint": "biome check .",
+    "lint:fix": "biome lint --write .",
     "typecheck": "pnpm -r --if-present run typecheck",
     "build": "pnpm run build:packages && pnpm --filter @quiescent/web run build",
     "build:packages": "pnpm --filter @quiescent/graph --filter @quiescent/auth-pkce --filter @quiescent/connectors --filter @quiescent/agent-routes --filter @quiescent/git --filter @quiescent/server --filter @quiescent/editor --filter @quiescent/wiki run build",
     "test:e2e": "pnpm --filter @quiescent/web run test:e2e",
+    "example:bootstrap": "pnpm --filter @quiescent/example-forgejo-wiki run bootstrap",
+    "example:e2e": "pnpm --filter @quiescent/example-forgejo-wiki run test:e2e",
+    "example:e2e:evidence": "pnpm --filter @quiescent/example-forgejo-wiki run test:e2e:evidence",
+    "example:media:bootstrap": "pnpm --filter @quiescent/example-media-connectors run bootstrap",
+    "example:media:e2e:evidence": "pnpm --filter @quiescent/example-media-connectors run test:e2e:evidence",
     "bench:distill": "node scripts/distill-synthetic-wiki.mjs",
     "bench:release": "node scripts/bench-release.mjs",
+    "bench:check": "node scripts/bench-check.mjs",
     "release:plan": "node scripts/release.mjs --plan",
     "release:bump": "node scripts/release.mjs --bump",
     "release:changelog": "git-cliff -o CHANGELOG.md"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@vitest/coverage-v8": "^3.2.7",
     "vitest": "^3.2.4"
   }
 }

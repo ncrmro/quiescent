@@ -78,7 +78,7 @@ describe("GiteaForge", () => {
       author: { name: "Nico", email: "nico@example.com" },
     });
     const batch = requests.find((r) => r.method === "POST" && r.url.endsWith("/contents"));
-    expect((batch?.body as { author: unknown }).author).toEqual({
+    expect((batch?.body as { author?: unknown } | undefined)?.author).toEqual({
       name: "Nico",
       email: "nico@example.com",
     });

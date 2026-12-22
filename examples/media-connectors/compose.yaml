@@ -1,0 +1,80 @@
+name: quiescent-media-example
+
+# Local Immich + Jellyfin Compose stack for validating @quiescent/connectors
+# (`immich://`, `jf://`, and `fj://` alongside examples/forgejo-wiki on :3100).
+# Non-colliding loopback ports: Immich :2383, Jellyfin :8196, Wiki :4110.
+
+services:
+  immich-postgres:
+    image: ${IMMICH_POSTGRES_IMAGE:-git.ncrmro.com/ncrmro/immich-postgres:17.12-vchord1.1.1-vector0.8.7}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD:?IMMICH_DB_PASSWORD must be set}
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - immich_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d immich"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  immich-redis:
+    image: docker.io/valkey/valkey:8-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:release
+    restart: unless-stopped
+    depends_on:
+      immich-postgres:
+        condition: service_healthy
+      immich-redis:
+        condition: service_healthy
+    environment:
+      DB_HOSTNAME: immich-postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${IMMICH_DB_PASSWORD:?IMMICH_DB_PASSWORD must be set}
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: immich-redis
+      IMMICH_MACHINE_LEARNING_ENABLED: "false"
+      IMMICH_TELEMETRY_INCLUDE: ""
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${IMMICH_PORT:-2383}:2283"
+    volumes:
+      - immich_upload:/usr/src/app/upload
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:2283/api/server/ping >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  jellyfin:
+    image: docker.io/jellyfin/jellyfin:10.10.7
+    restart: unless-stopped
+    environment:
+      JELLYFIN_PublishedServerUrl: http://127.0.0.1:${JELLYFIN_PORT:-8196}
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${JELLYFIN_PORT:-8196}:8096"
+    volumes:
+      - jellyfin_config:/config
+      - jellyfin_cache:/cache
+      - ./fixtures/media:/media:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8096/health >/dev/null || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  immich_pgdata:
+  immich_upload:
+  jellyfin_config:
+  jellyfin_cache:

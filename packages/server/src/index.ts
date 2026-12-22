@@ -20,9 +20,13 @@ export {
   forgeSessionTokenSource,
   resolveTokenSource,
   wikiUserFromSession,
+  extractBearerOrApiToken,
+  createBearerTokenAuthAdapter,
   MissingAuthorEmailError,
   type WikiUser,
   type AuthAdapter,
+  type AuthenticatedCaller,
+  type BearerTokenAuthOptions,
   type CommitIdentity,
   type TokenSource,
 } from "./auth.ts";

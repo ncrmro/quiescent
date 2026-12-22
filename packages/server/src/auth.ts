@@ -90,3 +90,104 @@ export function wikiUserFromSession(session: Session): WikiUser {
     canPush: session.canPush,
   };
 }
+
+export interface AuthenticatedCaller {
+  user: WikiUser;
+  authMethod: "pkce" | "api-token";
+}
+
+export interface BearerTokenAuthOptions {
+  /** Verify a PKCE Bearer access token (e.g. via JWKS / userinfo / session store). */
+  verifyPkceToken?: (token: string, request: Request) => Promise<WikiUser | null> | WikiUser | null;
+  /** Static API tokens (array or map of token -> WikiUser), compared in constant time. */
+  apiTokens?: string[] | Record<string, WikiUser>;
+  /** Custom async API token verifier. */
+  verifyApiToken?: (token: string, request: Request) => Promise<WikiUser | null> | WikiUser | null;
+}
+
+function constantTimeStringEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  const maxLen = Math.max(ab.length, bb.length);
+  let diff = ab.length ^ bb.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0 && ab.length > 0;
+}
+
+/** Extract a Bearer token (`Authorization: Bearer ...`) or API key (`X-API-Key: ...`). */
+export function extractBearerOrApiToken(
+  request: Request,
+): { token: string; header: "authorization" | "x-api-key" } | null {
+  const auth = request.headers.get("authorization") ?? "";
+  const bearer = auth.match(/^Bearer\s+(.+)$/i);
+  if (bearer && bearer[1]?.trim()) {
+    return { token: bearer[1].trim(), header: "authorization" };
+  }
+  const apiKey = (request.headers.get("x-api-key") ?? "").trim();
+  if (apiKey) {
+    return { token: apiKey, header: "x-api-key" };
+  }
+  return null;
+}
+
+/**
+ * Create a fail-closed AuthAdapter + request authenticator supporting both
+ * PKCE Bearer tokens and API tokens (via `Authorization: Bearer` or `X-API-Key`).
+ */
+export function createBearerTokenAuthAdapter(options: BearerTokenAuthOptions = {}): AuthAdapter & {
+  authenticate(request: Request): Promise<AuthenticatedCaller | null>;
+} {
+  const staticTokenEntries: Array<[string, WikiUser]> = Array.isArray(options.apiTokens)
+    ? options.apiTokens
+        .filter((t) => typeof t === "string" && t.trim().length > 0)
+        .map((t, idx) => [
+          t.trim(),
+          { id: `api-token-${idx + 1}`, name: "API Token Caller", canPush: false },
+        ])
+    : Object.entries(options.apiTokens ?? {}).filter(
+        ([t]) => typeof t === "string" && t.trim().length > 0,
+      );
+
+  async function authenticate(request: Request): Promise<AuthenticatedCaller | null> {
+    const extracted = extractBearerOrApiToken(request);
+    if (!extracted) return null;
+
+    const { token, header } = extracted;
+
+    // 1. Try PKCE Bearer verification first when presented via Authorization: Bearer
+    if (header === "authorization" && typeof options.verifyPkceToken === "function") {
+      const user = await options.verifyPkceToken(token, request);
+      if (user) {
+        return { user, authMethod: "pkce" };
+      }
+    }
+
+    // 2. Try custom API token verifier
+    if (typeof options.verifyApiToken === "function") {
+      const user = await options.verifyApiToken(token, request);
+      if (user) {
+        return { user, authMethod: "api-token" };
+      }
+    }
+
+    // 3. Try static API token list/map in constant time
+    for (const [candidate, user] of staticTokenEntries) {
+      if (constantTimeStringEqual(candidate, token)) {
+        return { user, authMethod: "api-token" };
+      }
+    }
+
+    return null;
+  }
+
+  return {
+    authenticate,
+    async getUser(request: Request) {
+      const caller = await authenticate(request);
+      return caller ? caller.user : null;
+    },
+  };
+}

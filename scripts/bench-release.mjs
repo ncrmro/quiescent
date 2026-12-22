@@ -21,6 +21,17 @@ import {
   handleIndexRequest,
   handleWikiRequest,
 } from "../packages/agent-routes/src/core.mjs";
+import { handleConnectorWriteRequest } from "../packages/agent-routes/src/connector-write.mjs";
+import { handleLiveSearchRequest } from "../packages/agent-routes/src/live-search.mjs";
+import { DEFAULT_POLICY } from "../packages/agent-routes/src/policy.mjs";
+import {
+  createActionRegistry,
+  createConnectorUriResolver,
+  mergeGraphs,
+  renderStructuredMarkdown,
+  toConnectorGraphNode,
+  validateJsonSchema,
+} from "../packages/connectors/src/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SYNTHETIC_DIR = path.join(ROOT, "benchmarks", "synthetic-wiki");
@@ -123,7 +134,7 @@ async function main() {
   const goVersion = execFileSync(goBin, ["version"], { encoding: "utf8" }).trim();
 
   // Prepare graph & agent index
-  const graph = scanWiki(SYNTHETIC_DIR, { repoName: "synthetic/wiki" });
+  const graph = scanWiki(SYNTHETIC_DIR, { repoName: "synthetic/wiki", root: "Person:alex-mercer" });
   const agentIndex = buildAgentIndex({
     dir: SYNTHETIC_DIR,
     repo: "synthetic/wiki",
@@ -276,6 +287,147 @@ async function main() {
           agentIndex,
           gateConfig,
         );
+        await res.text();
+      }),
+    );
+
+    // Connector, URI, Schema Write, and Live Search microbenchmarks
+    const uriResolver = createConnectorUriResolver({
+      connectors: [
+        { scheme: "fj", baseUrl: "http://127.0.0.1:3100", source: "forgejo" },
+        { scheme: "fj-partner", baseUrl: "http://127.0.0.1:3100", source: "forgejo" },
+        { scheme: "immich", baseUrl: "http://127.0.0.1:2383", source: "immich" },
+        { scheme: "jf", baseUrl: "http://127.0.0.1:8196", source: "jellyfin" },
+      ],
+      organizations: [{ org: "partner-labs", scheme: "fj", baseUrl: "http://127.0.0.1:3100" }],
+    });
+    const sampleUris = [
+      "fj://partner-labs/wiki/Architecture",
+      "fj-partner://partner-labs/telemetry#2",
+      "partner-labs/telemetry#1",
+      "immich://asset/a1b2c3d4-0001",
+      "jf://movie/mov-42",
+    ];
+    results.push(
+      await bench("@quiescent/connectors: resolveConnectorUri (5 URI forms)", () => {
+        for (const u of sampleUris) uriResolver.resolve(u, { allowBarePath: true });
+      }),
+    );
+
+    const syntheticProjNodes = Array.from({ length: 50 }, (_, i) =>
+      toConnectorGraphNode({
+        connector: "forgejo",
+        type: "ForgejoIssue",
+        slug: `partner-labs-telemetry-${i + 1}`,
+        label: `#${i + 1} Sensor calibration issue`,
+        text: "Calibration and telemetry ingestion",
+        properties: { source: "forgejo", uri: `fj://partner-labs/telemetry#${i + 1}` },
+        provenancePath: `partner-labs/telemetry/issues/${i + 1}`,
+      }),
+    );
+    results.push(
+      await bench("@quiescent/connectors: mergeGraphs (146 wiki + 50 connector)", () => {
+        mergeGraphs(graph, [{ connector: "forgejo", nodes: syntheticProjNodes, edges: [] }]);
+      }),
+    );
+
+    const issueSchema = JSON.parse(
+      fs.readFileSync(path.join(ROOT, "examples", "forgejo-wiki", "templates", "issue_template", "schema.json"), "utf8"),
+    );
+    const validWritePayload = {
+      template: "sensor-calibration",
+      repo: "partner-labs/telemetry",
+      title: "Calibrate OPT-4000 thermal rig",
+      sensor_model: "OPT-4000",
+      calibration_hours: 24,
+      summary: "Run 24-hour thermal calibration baseline.",
+      related_uris: ["fj://partner-labs/wiki/Architecture"],
+    };
+    results.push(
+      await bench("@quiescent/connectors: validateJsonSchema (oneOf + discriminator)", () => {
+        const res = validateJsonSchema(validWritePayload, issueSchema);
+        if (!res.valid) throw new Error("Benchmark schema validation failed");
+      }),
+    );
+
+    results.push(
+      await bench("@quiescent/connectors: renderStructuredMarkdown", () => {
+        renderStructuredMarkdown(validWritePayload, { header: "> Submitted via Quiescent (pkce)" });
+      }),
+    );
+
+    const benchCaller = {
+      authMethod: "pkce",
+      user: { id: "bench@acme.localhost", name: "Bench User", email: "bench@acme.localhost", canPush: true },
+    };
+    const mockConnector = {
+      name: "forgejo",
+      source: "forgejo",
+      dataBoundary: "local-only",
+      async search() {
+        return [
+          {
+            id: "ForgejoIssue:partner-labs-telemetry-1",
+            type: "ForgejoIssue",
+            label: "#1 Calibrate optical sensor array",
+            snippet: "Optical sensor calibration",
+            source: "forgejo",
+            connector: "forgejo",
+            score: 1.0,
+          },
+        ];
+      },
+    };
+    results.push(
+      await bench("@quiescent/agent-routes: handleLiveSearchRequest (wiki + mock connector)", async () => {
+        const res = await handleLiveSearchRequest(
+          new Request("https://wiki.example.com/api/search/live?q=helion", {
+            headers: { Authorization: "Bearer bench-tok" },
+          }),
+          {
+            graph,
+            searchGraph,
+            policy: DEFAULT_POLICY,
+            tier: "local",
+            connectors: [mockConnector],
+            authenticate: async () => benchCaller,
+          },
+        );
+        if (res.status !== 200) throw new Error(`Expected 200, got ${res.status}`);
+        await res.text();
+      }),
+    );
+
+    const benchRegistry = createActionRegistry();
+    benchRegistry.register({
+      id: "forgejo.create-issue",
+      connector: "forgejo",
+      source: "forgejo",
+      schema: issueSchema,
+      dataBoundary: "local-only",
+      authorize: (c) => Boolean(c.user?.canPush),
+      async execute() {
+        return { number: 42, uri: "fj://partner-labs/telemetry#42" };
+      },
+    });
+    const writeBodyStr = JSON.stringify(validWritePayload);
+    results.push(
+      await bench("@quiescent/agent-routes: handleConnectorWriteRequest (auth + schema + exec)", async () => {
+        const res = await handleConnectorWriteRequest(
+          new Request("https://wiki.example.com/api/actions/forgejo.create-issue", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer bench-tok" },
+            body: writeBodyStr,
+          }),
+          {
+            registry: benchRegistry,
+            actionId: "forgejo.create-issue",
+            policy: DEFAULT_POLICY,
+            tier: "local",
+            authenticate: async () => benchCaller,
+          },
+        );
+        if (res.status !== 201) throw new Error(`Expected 201, got ${res.status}`);
         await res.text();
       }),
     );

@@ -30,7 +30,7 @@ export const DEFAULT_POLICY = Object.freeze({
     defaultTier: "upstream",
     tiers: {
       local: {
-        allowBoundaries: ["public", "upstream-ok", "private", "internal"],
+        allowBoundaries: ["public", "upstream-ok", "private", "internal", "local-only"],
         allowSources: ["*"],
         allowSearch: true,
         allowRawMarkdown: true,
@@ -309,6 +309,7 @@ export async function loadPolicy(filePath) {
 }
 
 const DANGEROUS_ENCODED_PATH_RE = /%(?:2e|2f|5c|00|25)/i;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: intentionally rejects ASCII control chars in URLs
 const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 
 /**

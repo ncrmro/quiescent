@@ -1,5 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
+import {
+  createConnectorUriResolver,
+  extractOrgGitForges,
+  toConnectorUriGraphEdge,
+  toConnectorUriGraphNode,
+} from "@quiescent/connectors";
 import { normalizeFilterSet, resolveNodeSource } from "./search.mjs";
 
 export const SCHEMA_VERSION = "1.0.0";
@@ -228,7 +234,10 @@ function inferRootNode(absDir) {
  * Scan a wiki directory into a canonical sorted QuiescentGraph using implicit
  * conventions (with optional overrides via options or quiescent.policy.json).
  */
-export function scanWiki(wikiDir, { repoName = "ncrmro/wiki", root: rootOpt, mounts: mountsOpt } = {}) {
+export function scanWiki(
+  wikiDir,
+  { repoName = "ncrmro/wiki", root: rootOpt, mounts: mountsOpt, connectors: connectorsOpt } = {},
+) {
   const absDir = path.resolve(wikiDir);
   const owner = repoName.split("/")[0] || "ncrmro";
   const policyPath = path.join(absDir, "quiescent.policy.json");
@@ -242,6 +251,11 @@ export function scanWiki(wikiDir, { repoName = "ncrmro/wiki", root: rootOpt, mou
     : Array.isArray(policy.graph?.mounts)
       ? policy.graph.mounts
       : defaultFoundryMounts(owner);
+  const connectors = Array.isArray(connectorsOpt)
+    ? connectorsOpt
+    : Array.isArray(policy.connectors)
+      ? policy.connectors
+      : [];
   const mountByPrefix = new Map(mounts.map((m) => [m.prefix, m]));
   const mountPrefixes = mounts.map((m) => m.prefix).filter(Boolean);
   const mountRe = mountPrefixes.length
@@ -279,6 +293,11 @@ export function scanWiki(wikiDir, { repoName = "ncrmro/wiki", root: rootOpt, mou
     .map((d) => d.name)
     .sort();
 
+  // Pass 1: Read all markdown files and discover Organization frontmatter git_forges bindings
+  // so bare `<org>/<repo>#123` references resolve across the entire wiki.
+  const scannedFiles = [];
+  const organizations = [];
+
   for (const typeDir of entityDirs) {
     const dirPath = path.join(absDir, typeDir);
     const mdFiles = fs
@@ -295,127 +314,152 @@ export function scanWiki(wikiDir, { repoName = "ncrmro/wiki", root: rootOpt, mou
       const relPath = `${typeDir}/${fileName}`;
       const raw = fs.readFileSync(path.join(dirPath, fileName), "utf8");
       const { frontmatter, body } = parseFrontmatter(raw);
-      const label = extractHeading(body, slug);
-      const prov = { repo: repoName, path: relPath };
+      scannedFiles.push({ typeDir, fileName, slug, nodeId, relPath, frontmatter, body });
 
-      const properties = {};
-      const fmLinksByKey = new Map();
-
-      for (const [k, v] of Object.entries(frontmatter)) {
-        const vals = Array.isArray(v) ? v : [v];
-        const links = vals.flatMap((item) => extractWikilinks(item));
-        if (links.length > 0) {
-          fmLinksByKey.set(k, links);
-          const edgeType = FRONTMATTER_EDGE_MAP[k] || "RelatedTo";
-          for (const targetId of links) {
-            addEdge(nodeId, targetId, edgeType, { field: k }, prov);
-          }
-        } else {
-          properties[k] = v;
+      if (typeDir === "Organization" || String(frontmatter.type || "").toLowerCase() === "organization") {
+        const gitForges = extractOrgGitForges(frontmatter, slug);
+        if (gitForges.length > 0) {
+          organizations.push({ slug, nodeId, frontmatter, gitForges });
         }
       }
+    }
+  }
 
-      // Direct semantic shortcut for founder relationships (Person -> Organization)
-      if (typeDir === "Relationship" && frontmatter.kind === "founder") {
-        const persons = fmLinksByKey.get("person") || [];
-        const orgs = fmLinksByKey.get("organization") || [];
-        for (const p of persons) {
-          for (const o of orgs) {
-            addEdge(
-              p,
-              o,
-              "FounderOf",
-              frontmatter.role ? { role: frontmatter.role } : {},
-              prov
-            );
-          }
+  const uriResolver = createConnectorUriResolver({ connectors, organizations });
+
+  // Pass 2: Build wiki nodes, local wikilink edges, mounted refs, and external connector URI nodes/edges.
+  for (const { typeDir, slug, nodeId, relPath, frontmatter, body } of scannedFiles) {
+    const label = extractHeading(body, slug);
+    const prov = { repo: repoName, path: relPath };
+
+    const properties = {};
+    const fmLinksByKey = new Map();
+
+    for (const [k, v] of Object.entries(frontmatter)) {
+      const vals = Array.isArray(v) ? v : [v];
+      const links = vals.flatMap((item) => extractWikilinks(item));
+      if (links.length > 0) {
+        fmLinksByKey.set(k, links);
+        const edgeType = FRONTMATTER_EDGE_MAP[k] || "RelatedTo";
+        for (const targetId of links) {
+          addEdge(nodeId, targetId, edgeType, { field: k }, prov);
+        }
+      } else {
+        properties[k] = v;
+      }
+    }
+
+    // Direct semantic shortcut for founder relationships (Person -> Organization)
+    if (typeDir === "Relationship" && frontmatter.kind === "founder") {
+      const persons = fmLinksByKey.get("person") || [];
+      const orgs = fmLinksByKey.get("organization") || [];
+      for (const p of persons) {
+        for (const o of orgs) {
+          addEdge(
+            p,
+            o,
+            "FounderOf",
+            frontmatter.role ? { role: frontmatter.role } : {},
+            prov
+          );
         }
       }
+    }
 
-      upsertNode({
-        id: nodeId,
-        type: typeDir,
-        label,
-        text: body.trim(),
-        properties,
-        provenance: prov,
-      });
+    upsertNode({
+      id: nodeId,
+      type: typeDir,
+      label,
+      text: body.trim(),
+      properties,
+      provenance: prov,
+    });
 
-      // Body wikilinks
-      for (const targetId of extractWikilinks(body)) {
-        addEdge(nodeId, targetId, "Mentions", {}, prov);
+    // Body wikilinks
+    for (const targetId of extractWikilinks(body)) {
+      addEdge(nodeId, targetId, "Mentions", {}, prov);
+    }
+
+    // Cross-org / multi-forge connector URI references (wikilinks, markdown links, bare org/repo#num)
+    const externalRefs = uriResolver.extractFromText(body);
+    for (const resolved of externalRefs) {
+      const extNode = toConnectorUriGraphNode(resolved);
+      upsertNode(extNode);
+      const extEdge = toConnectorUriGraphEdge(nodeId, resolved, prov);
+      if (!edgesMap.has(extEdge.id)) {
+        edgesMap.set(extEdge.id, extEdge);
       }
+    }
 
-      // Mounted references (RQ-*, PRD-*, WK-*, EV-*, MKT-*)
-      if (mountRe) {
-        const lines = body.split(/\r?\n/);
-        for (const line of lines) {
-          for (const m of line.matchAll(mountRe)) {
-            const prefix = m[1];
-            const num = m[2];
-            const refCode = `${prefix}-${num}`;
-            const mount = mountByPrefix.get(prefix);
-            const mountType = MOUNT_TYPE_MAP[prefix] || "MountedEntity";
-            const mountId = `${mountType}:${slugify(refCode)}`;
+    // Mounted references (RQ-*, PRD-*, WK-*, EV-*, MKT-*)
+    if (mountRe) {
+      const lines = body.split(/\r?\n/);
+      for (const line of lines) {
+        for (const m of line.matchAll(mountRe)) {
+          const prefix = m[1];
+          const num = m[2];
+          const refCode = `${prefix}-${num}`;
+          const mount = mountByPrefix.get(prefix);
+          const mountType = MOUNT_TYPE_MAP[prefix] || "MountedEntity";
+          const mountId = `${mountType}:${slugify(refCode)}`;
 
-            const urlMatch = line.match(
-              new RegExp(`\\[${refCode}\\]\\((https?:\\/\\/[^)]+)\\)`)
-            );
-            const entryPath = (mount.entry || `${prefix}/${refCode}`).replace(
-              "{id}",
-              refCode
-            );
+          const urlMatch = line.match(
+            new RegExp(`\\[${refCode}\\]\\((https?:\\/\\/[^)]+)\\)`)
+          );
+          const entryPath = (mount.entry || `${prefix}/${refCode}`).replace(
+            "{id}",
+            refCode
+          );
 
-            upsertNode({
-              id: mountId,
-              type: mountType,
-              label: refCode,
-              text: line.replace(/^[-*]\s*/, "").trim(),
-              properties: {
-                mount: prefix,
-                repo: mount.repo,
-                ...(urlMatch ? { url: urlMatch[1] } : {}),
-              },
-              provenance: {
-                repo: mount.repo,
-                ref: mount.ref || "main",
-                path: entryPath,
-              },
-            });
+          upsertNode({
+            id: mountId,
+            type: mountType,
+            label: refCode,
+            text: line.replace(/^[-*]\s*/, "").trim(),
+            properties: {
+              mount: prefix,
+              repo: mount.repo,
+              ...(urlMatch ? { url: urlMatch[1] } : {}),
+            },
+            provenance: {
+              repo: mount.repo,
+              ref: mount.ref || "main",
+              path: entryPath,
+            },
+          });
 
-            const edgeType = prefix === "RQ" ? "TracksResearch" : "ReferencesMount";
-            addEdge(nodeId, mountId, edgeType, { mount: prefix }, prov);
-          }
+          const edgeType = prefix === "RQ" ? "TracksResearch" : "ReferencesMount";
+          addEdge(nodeId, mountId, edgeType, { mount: prefix }, prov);
+        }
 
-          // Paper references: e.g. **2026 AIAA Spacecraft Recovery Paper** (`artera/2026-aiaa-v2`, ...)
-          const paperMatch = line.match(/\*\*([^*]*\bPaper\b[^*]*)\*\*/i);
-          if (paperMatch) {
-            const paperTitle = paperMatch[1].trim();
-            const paperId = `Paper:${slugify(paperTitle)}`;
-            const repoMatch = line.match(/`([a-z0-9_-]+\/[a-z0-9._-]+)`/i);
-            const urlMatch = line.match(/\((https?:\/\/pages\.ncrmro\.com\/[^)]+)\)/);
-            const paperRepo = repoMatch ? repoMatch[1] : repoName;
+        // Paper references: e.g. **2026 AIAA Spacecraft Recovery Paper** (`artera/2026-aiaa-v2`, ...)
+        const paperMatch = line.match(/\*\*([^*]*\bPaper\b[^*]*)\*\*/i);
+        if (paperMatch) {
+          const paperTitle = paperMatch[1].trim();
+          const paperId = `Paper:${slugify(paperTitle)}`;
+          const repoMatch = line.match(/`([a-z0-9_-]+\/[a-z0-9._-]+)`/i);
+          const urlMatch = line.match(/\((https?:\/\/pages\.ncrmro\.com\/[^)]+)\)/);
+          const paperRepo = repoMatch ? repoMatch[1] : repoName;
 
-            upsertNode({
-              id: paperId,
-              type: "Paper",
-              label: paperTitle,
-              text: line.replace(/^[-*]\s*/, "").trim(),
-              properties: {
-                repo: paperRepo,
-                ...(urlMatch ? { url: urlMatch[1] } : {}),
-              },
-              provenance: {
-                repo: paperRepo,
-                path: relPath,
-              },
-            });
+          upsertNode({
+            id: paperId,
+            type: "Paper",
+            label: paperTitle,
+            text: line.replace(/^[-*]\s*/, "").trim(),
+            properties: {
+              repo: paperRepo,
+              ...(urlMatch ? { url: urlMatch[1] } : {}),
+            },
+            provenance: {
+              repo: paperRepo,
+              path: relPath,
+            },
+          });
 
-            addEdge(nodeId, paperId, "RelatedPaper", {}, prov);
-            for (const personId of extractWikilinks(line)) {
-              if (personId.startsWith("Person:")) {
-                addEdge(personId, paperId, "Mentions", {}, prov);
-              }
+          addEdge(nodeId, paperId, "RelatedPaper", {}, prov);
+          for (const personId of extractWikilinks(line)) {
+            if (personId.startsWith("Person:")) {
+              addEdge(personId, paperId, "Mentions", {}, prov);
             }
           }
         }

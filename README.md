@@ -1,190 +1,63 @@
 # quiescent
 
-npm packages for editing documents in a git repo from the browser, and for
-turning a directory of markdown into a wiki (search, tags, note graph). Edit
-markdown with CodeMirror and let quiescent quietly persist your work:
+Local-first, Git-backed knowledge graph, Markdown wiki, and authenticated connector toolkit.
 
-- **Notes mode** (push access) — edits accumulate as drafts and are flushed
-  to commits on the default branch when you stop typing, press Ctrl/Cmd+S,
-  or a cron trigger notices a stale draft.
-- **Contributor mode** (no push access) — your edits become a branch and a
-  pull request, like "suggest an edit" on a docs or blog site.
+Quiescent turns a directory of Markdown files into a queryable ontology graph (BM25 + hybrid RRF search, bi-temporal snapshots, agent `.md` / `index.json` / `llms.txt` routes) and connects it to external services (such as Forgejo) via cross-org connector URIs, live authenticated search, and JSON Schema–validated write actions.
 
-Two auth modes decide whose credential commits:
+## Quickstart
 
-- **Forge OAuth** — users log in against the forge and commit with their own
-  token (the original mode).
-- **Host auth + service token** — your app already has auth (e.g.
-  better-auth); a single forge token (`SERVICE_TOKEN`) authors commits
-  attributed to the editing user via git author override + `Co-authored-by`.
-  A user without an email cannot flush (`MissingAuthorEmailError`) — the
-  service token never authors an unattributable commit.
+Requires **Node.js >= 22** and **pnpm 12** (or `direnv allow` with [devenv](https://devenv.sh)).
 
-All git operations use forge HTTP APIs (no git binary). Supported forges:
-GitHub, Gitea, Forgejo, and Codeberg. The Gitea/Forgejo/Codeberg client is
-implemented but not yet tested against a live instance.
+```bash
+pnpm install
+pnpm run build:packages
+pnpm run test && pnpm run test:node
+pnpm run typecheck
+```
 
-The packages are deployment-agnostic: storage is a small `KeyValueStore`
-interface (Cloudflare KV satisfies it structurally; self-hosted deployments
-bring Redis, SQLite, or the in-memory store). Cloudflare Workers is the
-first supported target — the example app below — with self-hosted Node as a
-planned second.
+### Run the local Forgejo + Wiki Example
 
-## Layout
+```bash
+pnpm run example:bootstrap     # boots Forgejo 17.0.2 on :3100, mints 0600 .local/dev-auth.env, seeds 2 orgs
+pnpm run example:e2e:evidence  # runs native Playwright E2E against the live Forgejo stack
+```
 
-Bun workspace with packages under `code/`:
+See [`examples/README.md`](examples/README.md) for details on the cross-org connector demo, inline issue embeds, live search, and schema-validated writes.
 
-| Package | Published | Purpose |
+## Workspace Layout
+
+| Path | Package | Purpose |
 | --- | --- | --- |
-| `@quiescent/git` | npm | Forge API abstraction: contents, multi-file commits, branches, pull requests, forks, OAuth |
-| `@quiescent/server` | npm | Worker-side sessions, KV drafts, and flush-to-commit logic |
-| `@quiescent/editor` | npm | CodeMirror 6 markdown editor with idle detection (the flush-on-stop signal) |
-| `@quiescent/wiki` | npm | Astro wiki toolkit: wikilinks remark plugin, tag index, MiniSearch index, d3-force note graph, all baked at build time (`virtual:quiescent-wiki`) |
-| `@quiescent/web` | no (example) | Reference Astro app on Cloudflare Workers wiring the packages together: auth routes, draft API, cron flush, and the `/demo` blog + wiki apps |
+| `packages/graph` | `@quiescent/graph` | Ontology scanner (`scanWiki`), Draft-07 graph schema, BM25/RRF hybrid search, bi-temporal snapshots, `qgraph` CLI |
+| `packages/connectors` | `@quiescent/connectors` | Server-agnostic connectors (Forgejo, Jellyfin, \*arrs, Grafana), cross-org connector URI resolver (`./uri`), JSON Schema write actions (`./actions`) |
+| `packages/auth-pkce` | `@quiescent/auth-pkce` | RFC 7636 PKCE (S256), Kanidm/Rippling auth helpers, constant-time token comparison, `serviceTokenSource` |
+| `packages/agent-routes` | `@quiescent/agent-routes` | Agent `.md` routes, `/index.json`, `/llms.txt`, x402 gating, `quiescent.policy.json` evaluator, live search (`./live-search`), authenticated write passthrough (`./connector-write`), Cloudflare Worker adapter (`./cloudflare`) |
+| `packages/wiki` | `@quiescent/wiki` | Astro wiki toolkit: wikilinks + connector URI remark plugin, tag index, MiniSearch index, d3-force note graph (`virtual:quiescent-wiki`) |
+| `packages/git` | `@quiescent/git` | GitHub / Gitea / Forgejo / Codeberg HTTP API client: multi-file commits, branches, forks, PRs, OAuth |
+| `packages/server` | `@quiescent/server` | Sessions, KV draft storage, idle/cron flush-to-commit/PR, `createBearerTokenAuthAdapter` |
+| `packages/editor` | `@quiescent/editor` | CodeMirror 6 Markdown editor with idle-flush signal |
+| `apps/web` | `@quiescent/web` | Reference Astro + Cloudflare Workers app (auth, drafts, cron flush, `/demo` blog & wiki) |
+| `apps/cloudflare-worker` | — | Edge Worker entrypoint enforcing `quiescent.policy.json` over R2 snapshots |
+| `clients/go` | — | Go CLI (`qgraph-go`) for graph validation and traversal |
+| `examples/forgejo-wiki` | `@quiescent/example-forgejo-wiki` | Real local Forgejo Compose + Quiescent wiki + native Playwright E2E stack |
 
-Consumers (e.g. [ncrmro/website](https://github.com/ncrmro/website)) install
-the published packages and copy the thin Astro glue from `code/web`
-(middleware, auth/draft/flush routes, worker entry) into their own site.
+## Cross-Org Connector URIs & Structured Writes
 
-Docs: [content conventions](docs/conventions.md) ·
-[deploy on Cloudflare](docs/deploy-cloudflare.md) ·
-[deploy in a container](docs/deploy-container.md) ·
-[`@quiescent/wiki` API](code/wiki/README.md)
+- **Explicit connector URIs** in wikilinks and Markdown links: `[[fj://org/repo/Path]]`, `[[fj://org/repo#123]]`, `[label](fj://org/repo#123)`, plus custom scheme aliases (`fj-partner://...`) when multiple Forgejo instances are connected.
+- **Organization-scoped bare refs**: `<org>/<repo>#123` resolves automatically whenever `<org>` has an `Organization` note declaring `git_forges` in frontmatter.
+- **Live connector search (`@quiescent/agent-routes/live-search`)**: queries `@quiescent/graph` and configured connectors in parallel behind fail-closed PKCE Bearer / API token auth.
+- **Schema-validated connector writes (`@quiescent/connectors/actions` + `@quiescent/agent-routes/connector-write`)**: connector-agnostic Draft-07 JSON Schema validation (including discriminated-union sub-objects selected by a `template` key) with fail-closed auth/authorization and header-first caller attribution. Forgejo issue templates are wired as the reference example.
 
-## Demos
+## Security Model
 
-`code/web` serves two demo apps under `/demo`, showing the two shapes a
-consumer usually wants:
+- **Fail-closed authentication & authorization**: Live search and write handlers require an explicit `authenticate(request)` adapter and fail closed (`401`) when absent or invalid. Write actions additionally enforce `authorize(caller, payload)` (defaulting to `caller.user.canPush`) and return `403` otherwise.
+- **Boundary tiers & cache isolation**: Governed by [`quiescent.policy.json`](quiescent.policy.json) (`local` vs `upstream`, fail-closed to `defaultTier`). Authenticated, credentialed, x402-gated, and live search/write responses always emit `Cache-Control: private, no-store` and bypass CDN cache.
+- **Untrusted content**: Frontmatter URLs are restricted to `http:`/`https:`, content frontmatter cannot register new connector schemes, and connector URI paths reject `.`/`..` traversal segments.
 
-- **`/demo/blog`** — posts in a content directory, edited in the browser;
-  typing saves a draft, going idle (or Ctrl/Cmd+S) commits it, and the post
-  re-renders from the commit.
-- **`/demo/wiki`** — `@quiescent/wiki` resolving `[[wikilinks]]`, plus tag
-  browsing, client-side search, and the note graph.
+## Releases & Documentation
 
-Both run the published packages against an in-memory `KeyValueStore` and a
-stubbed forge injected through `Env.fetch`, so they need no OAuth app, token,
-or KV binding — `devenv up web`, then open <http://localhost:4000/demo>.
-Playwright drives them (`bun run test:e2e`); browsers come from the
-Nix-managed bundle in `devenv.nix`, so don't run `playwright install`.
+Releases are managed via `git-cliff` ([`cliff.toml`](cliff.toml)) and [`scripts/release.mjs`](scripts/release.mjs) (`pnpm run release:plan`, `pnpm run release:bump`, `pnpm run release:changelog`).
 
-## Releases
-
-[release-please](https://github.com/googleapis/release-please) manages
-versioning from Conventional Commits. Merging the release PR tags every
-changed package, and the `publish` job pushes each one to npm with
-`npm publish` over [trusted publishing][tp] — the workflow exchanges its
-GitHub OIDC token with the registry, so no `NPM_TOKEN` is stored anywhere
-and releases carry provenance.
-
-All four published packages (`git`, `server`, `editor`, `wiki`) are in
-`release-please-config.json`; `@quiescent/web` is the private example app and
-stays unpublished. The `node-workspace` plugin keeps the cross-package
-dependency ranges (`@quiescent/server` → `@quiescent/git`) in step with each
-release. Those ranges are real semver, not `workspace:*` — npm does not
-rewrite the workspace protocol at publish time, so a `workspace:*` range
-would ship a package nobody can install.
-
-**Bootstrapping a new package:** trusted publishing is configured on a
-package's npm settings page, which requires the package to already exist
-([npm/cli#8544](https://github.com/npm/cli/issues/8544)). Publish the first
-version by hand, then hand it over:
-
-```sh
-cd code/<pkg> && npm publish --access public
-# then add the trusted publisher (this repo + release-please.yml) at
-# https://www.npmjs.com/package/@quiescent/<pkg>/access
-```
-
-[tp]: https://docs.npmjs.com/trusted-publishers
-
-## Development
-
-The dev shell is provided by [devenv](https://devenv.sh) (`direnv allow` on
-first use).
-
-```sh
-bun install
-bun test                      # unit tests across the packages
-bun run typecheck             # tsc / astro check per package
-bun run test:e2e              # Playwright specs driving the /demo apps
-cd code/web
-cp .dev.vars.example .dev.vars   # fill in OAuth app credentials
-bun run dev                   # astro dev with Cloudflare platform proxy
-bun run build && bun run preview # wrangler dev against the built worker
-```
-
-## Consuming in your own Astro + Cloudflare site
-
-The intended use: install `@quiescent/{git,server,editor}` and copy the thin
-glue from `code/web` into your site, mounted under a prefix so the public
-site is untouched (see
-[ncrmro/website](https://github.com/ncrmro/website) for a real example
-mounted at `/admin`):
-
-- middleware guarding the editor prefix and its API routes
-- auth routes (`login`/`callback`/`logout`); set the `OAUTH_CALLBACK_PATH`
-  var when the callback isn't at `/auth/callback`
-- draft + flush API routes, editor page, and a custom worker entry whose
-  `scheduled` handler calls `flushStaleDrafts` on a cron trigger
-- `SESSIONS`/`DRAFTS` KV namespaces (any `KeyValueStore` works; KV is the
-  Cloudflare-shaped one) and the `FORGE_KIND`/`REPO_OWNER`/`REPO_NAME`/
-  `DEFAULT_BRANCH` vars, plus `OAUTH_CLIENT_ID`/`OAUTH_CLIENT_SECRET`/
-  `SESSION_SECRET` secrets
-
-## Deploying the example app
-
-One deployment edits one repo, configured in `code/web/wrangler.jsonc` `vars`:
-`FORGE_KIND` (`github` | `gitea` | `forgejo` | `codeberg`), `FORGE_BASE_URL`
-(required for gitea/forgejo), `REPO_OWNER`, `REPO_NAME`, `DEFAULT_BRANCH`.
-
-1. Create the KV namespaces and paste their ids into `wrangler.jsonc`:
-
-   ```sh
-   wrangler kv namespace create SESSIONS
-   wrangler kv namespace create DRAFTS
-   ```
-
-2. Register an OAuth app on your forge (see below) and set secrets:
-
-   ```sh
-   wrangler secret put OAUTH_CLIENT_ID
-   wrangler secret put OAUTH_CLIENT_SECRET
-   openssl rand -hex 32 | wrangler secret put SESSION_SECRET
-   ```
-
-3. `bun run deploy` (astro build + wrangler deploy). The cron trigger
-   (`*/5 * * * *`) flushes drafts idle for more than five minutes.
-
-### GitHub App registration
-
-1. GitHub → Settings → Developer settings → **New GitHub App**.
-2. Callback URL: `https://<your-worker-domain>/auth/callback`; enable
-   **Request user authorization (OAuth) during installation**; webhooks off.
-3. Repository permissions: **Contents: Read and write**, **Pull requests:
-   Read and write**.
-4. Install the app on the target repo, then use the app's client id/secret
-   as `OAUTH_CLIENT_ID` / `OAUTH_CLIENT_SECRET`.
-
-User-to-server tokens expire after ~8 hours; quiescent refreshes them
-automatically with the stored refresh token (including from the cron flush).
-
-### Gitea / Forgejo / Codeberg OAuth2 app
-
-1. Settings → Applications → **Create a new OAuth2 application**.
-2. Redirect URI: `https://<your-worker-domain>/auth/callback`.
-3. Set `FORGE_KIND` (and `FORGE_BASE_URL` for self-hosted instances;
-   Codeberg defaults to `https://codeberg.org`).
-
-## How flushing works
-
-Edits autosave as drafts to the `DRAFTS` KV namespace (`draft:{userId}:{path}`).
-A flush turns all of a user's drafts into a single commit:
-
-- editor idle for 30s, Ctrl/Cmd+S, or the "Commit now" button → `POST /api/flush`
-- tab closed mid-edit → `sendBeacon` persists the draft; the cron trigger
-  flushes it later using the tokens stored on the session that produced it
-
-With push access the commit lands on `DEFAULT_BRANCH`; otherwise quiescent
-creates `quiescent/{login}/{timestamp}` (falling back to a fork when branch
-creation is denied) and opens a pull request.
+- [Contributing](CONTRIBUTING.md) · [Agent Instructions](AGENTS.md)
+- [Content conventions](docs/conventions.md) · [Deploy on Cloudflare](docs/deploy-cloudflare.md) · [Deploy in a container](docs/deploy-container.md)
+- [Cloudflare x402](docs/cloudflare-x402.md) · [Bi-temporal snapshots](docs/bitemporal-snapshots.md) · [Baseline metrics](docs/changelog/2026-12-22-baseline-metrics.md) · [Observability (OTel / Grafana / Loki)](docs/observability-otel.md)

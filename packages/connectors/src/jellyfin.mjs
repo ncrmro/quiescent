@@ -6,6 +6,7 @@ import {
   slugifyConnectorId,
   toConnectorGraphEdge,
   toConnectorGraphNode,
+  toLiveHit,
 } from "./core.mjs";
 
 function resolveJellyfinPersonEdgeType(personType) {
@@ -21,13 +22,16 @@ function resolveJellyfinPersonEdgeType(personType) {
 
 export function createJellyfinConnector({
   baseUrl,
+  scheme = "jf",
   apiKey,
   accessToken,
   getAccessToken,
   userId,
   clientName = "Quiescent",
+  dataBoundary = "local-only",
   fetch: fetchImpl = globalThis.fetch,
 }) {
+  const normalizedScheme = String(scheme || "jf").trim().toLowerCase();
   const auth = {
     accessToken,
     getAccessToken,
@@ -52,9 +56,12 @@ export function createJellyfinConnector({
     return encodeURIComponent(uid);
   }
 
-  return {
+  const connector = {
     name: "jellyfin",
+    source: "jellyfin",
+    scheme: normalizedScheme,
     baseUrl: client.baseUrl,
+    dataBoundary,
 
     /** List media libraries (views) for a Jellyfin user. */
     async getLibraries(overrideUserId) {
@@ -122,23 +129,64 @@ export function createJellyfinConnector({
 
     /** Project Jellyfin items into canonical Quiescent graph nodes. */
     toGraphNodes(items = []) {
-      return items.map((item) =>
-        toConnectorGraphNode({
-          connector: "jellyfin",
-          type: "MediaItem",
-          slug: `${item.Type || "item"}-${item.Id || item.Name}`,
-          label: item.Name || item.Id,
-          text: item.Overview || "",
-          properties: {
-            jellyfinId: item.Id,
-            mediaType: item.Type,
-            productionYear: item.ProductionYear ?? null,
-            played: Boolean(item.UserData?.Played),
-            isFavorite: Boolean(item.UserData?.IsFavorite),
-            ...(Array.isArray(item.Genres) && item.Genres.length > 0 ? { genres: item.Genres } : {}),
-            ...(Array.isArray(item.Tags) && item.Tags.length > 0 ? { tags: item.Tags } : {}),
-          },
-          provenancePath: `MediaItem/${item.Id}`,
+      return items
+        .filter((item) => item && (item.Id || item.Name))
+        .map((item) => {
+          const id = String(item.Id || item.Name);
+          const itemKind = slugifyConnectorId(item.Type || "item");
+          const uri = `${normalizedScheme}://${itemKind}/${id}`;
+          return toConnectorGraphNode({
+            connector: "jellyfin",
+            type: "MediaItem",
+            slug: `${itemKind}-${id}`,
+            label: item.Name || id,
+            text: item.Overview || "",
+            dataBoundary,
+            properties: {
+              source: "jellyfin",
+              scheme: normalizedScheme,
+              uri,
+              jellyfinId: item.Id,
+              mediaType: item.Type,
+              productionYear: item.ProductionYear ?? null,
+              played: Boolean(item.UserData?.Played),
+              isFavorite: Boolean(item.UserData?.IsFavorite),
+              url: `${client.baseUrl}/web/index.html#!/details?id=${encodeURIComponent(id)}`,
+              ...(Array.isArray(item.Genres) && item.Genres.length > 0 ? { genres: item.Genres } : {}),
+              ...(Array.isArray(item.Tags) && item.Tags.length > 0 ? { tags: item.Tags } : {}),
+            },
+            provenancePath: `MediaItem/${id}`,
+          });
+        });
+    },
+
+    /** Toggle favorite state for a Jellyfin item (write action primitive). */
+    async setFavorite(itemId, isFavorite = true, overrideUserId) {
+      const uid = resolveUser(overrideUserId);
+      return client.request(
+        `/Users/${uid}/FavoriteItems/${encodeURIComponent(String(itemId))}`,
+        { method: isFavorite ? "POST" : "DELETE" },
+      );
+    },
+
+    /** Live search across Jellyfin media items returning normalized Quiescent hits. */
+    async search({ query = "", limit = 10, userId: overrideUserId } = {}) {
+      const q = String(query ?? "").trim();
+      if (!q) return [];
+      let items = [];
+      if (overrideUserId || userId) {
+        const res = await connector.getItems({ userId: overrideUserId, searchTerm: q, limit });
+        items = res.items;
+      } else {
+        const data = await client.request("/Items", {
+          query: { SearchTerm: q, Recursive: "true", Limit: limit, Fields: "Overview,Genres,Tags" },
+        });
+        items = Array.isArray(data?.Items) ? data.Items : [];
+      }
+      return connector.toGraphNodes(items).map((node) =>
+        toLiveHit(node, {
+          snippet: (node.text || node.label || "").slice(0, 200),
+          score: 1.0,
         }),
       );
     },
@@ -253,4 +301,6 @@ export function createJellyfinConnector({
       };
     },
   };
+
+  return connector;
 }

@@ -16,7 +16,7 @@
     "defaultTier": "upstream",
     "tiers": {
       "local": {
-        "allowBoundaries": ["public", "upstream-ok", "private", "internal"],
+        "allowBoundaries": ["public", "upstream-ok", "private", "internal", "local-only"],
         "allowSources": ["*"],
         "allowSearch": true,
         "allowRawMarkdown": true,

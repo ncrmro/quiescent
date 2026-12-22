@@ -31,6 +31,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "dependencies": {
+    "@quiescent/connectors": "workspace:*"
+  },
   "scripts": {
     "build": "node --check bin/qgraph.mjs && node --check src/index.mjs src/snapshot.mjs src/bitemporal-sql.mjs",
     "test": "node --test test/*.test.mjs",

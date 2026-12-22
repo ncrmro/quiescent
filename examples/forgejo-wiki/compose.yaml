@@ -1,0 +1,35 @@
+name: quiescent-example
+
+# Minimal local Forgejo stack for the Quiescent cross-org connector & live search example.
+# Uses direct Forgejo auth (no reverse-proxy autologin) and non-colliding loopback ports
+# (:3100 HTTP, :2232 SSH) so it can run alongside other local Forgejo instances.
+#
+# Usage:
+#   ./bootstrap.sh
+
+services:
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:17.0.2
+    restart: unless-stopped
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__database__PATH: /data/gitea/forgejo.db
+      FORGEJO__server__ROOT_URL: ${FORGEJO_ROOT_URL:-http://127.0.0.1:3100/}
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${FORGEJO_PORT:-3100}:3000"
+      - "${BIND_HOST:-127.0.0.1}:${FORGEJO_SSH_PORT:-2232}:22"
+    volumes:
+      - quiescent_example_forgejo_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/v1/version >/dev/null || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  quiescent_example_forgejo_data:

@@ -74,6 +74,25 @@ export function toConnectorGraphNode({
   };
 }
 
+/** Convert a projected connector graph node into a normalized live-search hit. */
+export function toLiveHit(node, { snippet = "", score = 1.0, ...extra } = {}) {
+  return {
+    id: node.id,
+    type: node.type,
+    label: node.label,
+    snippet: String(snippet || node.text || node.label || "").slice(0, 200),
+    url: node.properties?.url ?? null,
+    uri: node.properties?.uri ?? null,
+    source: node.properties?.source || node.properties?.connector || "connector",
+    connector: node.properties?.connector || "connector",
+    scheme: node.properties?.scheme ?? null,
+    data_boundary: node.properties?.data_boundary || "local-only",
+    score,
+    provenance: node.provenance,
+    ...extra,
+  };
+}
+
 /**
  * Project a connector relationship into a canonical Draft-07 Quiescent graph edge.
  */
@@ -155,7 +174,8 @@ export function mergeGraphs(
         : defaultBoundary;
 
     for (const node of projection.nodes || []) {
-      if (!node || !node.id || nodesMap.has(node.id)) continue;
+      if (!node || !node.id) continue;
+      const existing = nodesMap.get(node.id);
       const props = { ...(node.properties || {}) };
       const nodeSource =
         (typeof props.source === "string" && props.source.trim()) ||
@@ -167,6 +187,32 @@ export function mergeGraphs(
       }
       if (!props.data_boundary) {
         props.data_boundary = projBoundary;
+      }
+      if (existing) {
+        // Enrich external URI stub nodes only when both carry the exact same canonical URI
+        // and the projection does not have a stricter/incompatible data_boundary.
+        const existingBoundary = existing.properties?.data_boundary || "local-only";
+        const projNodeBoundary = props.data_boundary || projBoundary;
+        const sameUri =
+          Boolean(existing.properties?.uri) &&
+          Boolean(props.uri) &&
+          existing.properties.uri === props.uri;
+        const compatibleBoundary =
+          existingBoundary === projNodeBoundary || existingBoundary === "local-only";
+        if (existing.properties?.external && !existing.text && sameUri && compatibleBoundary) {
+          nodesMap.set(node.id, {
+            ...existing,
+            ...node,
+            label: node.label || existing.label,
+            text: node.text || existing.text || "",
+            properties: {
+              ...existing.properties,
+              ...props,
+              data_boundary: existingBoundary,
+            },
+          });
+        }
+        continue;
       }
       nodesMap.set(node.id, {
         ...node,
@@ -297,6 +343,8 @@ export async function resolveAuthHeaders(auth = {}) {
     if (token) headers.Authorization = `Bearer ${token}`;
   } else if (typeof auth.accessToken === "string" && auth.accessToken) {
     headers.Authorization = `Bearer ${auth.accessToken}`;
+  } else if (typeof auth.apiToken === "string" && auth.apiToken) {
+    headers.Authorization = `token ${auth.apiToken}`;
   }
 
   if (auth.apiKey && auth.apiKeyHeader) {
@@ -310,6 +358,7 @@ export async function resolveAuthHeaders(auth = {}) {
   return headers;
 }
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: intentionally rejects ASCII control chars in connector paths
 const UNSAFE_CONNECTOR_PATH_RE = /(?:%(?:2e|2f|5c|00|25)|\\|[\x00-\x1f\x7f])/i;
 
 /** Validate a connector request path against `.` / `..` segments, backslashes, and encoded traversal. */
@@ -365,7 +414,17 @@ export function createConnectorClient({
 
   async function request(
     reqPath,
-    { method = "GET", query = null, headers = {}, body = null, raw = false, redirect = "error" } = {},
+    {
+      method = "GET",
+      query = null,
+      headers = {},
+      body = null,
+      raw = false,
+      binary = false,
+      maxBytes = 5 * 1024 * 1024,
+      timeoutMs = 15_000,
+      redirect = "error",
+    } = {},
   ) {
     const cleanPath = assertSafeConnectorPath(service, reqPath);
     const url = new URL(`${root}${cleanPath}`);
@@ -379,7 +438,7 @@ export function createConnectorClient({
 
     const authHeaders = await resolveAuthHeaders(auth);
     const mergedHeaders = {
-      Accept: raw ? "*/*" : "application/json",
+      Accept: raw || binary ? "*/*" : "application/json",
       "User-Agent": "quiescent-connectors",
       ...defaultHeaders,
       ...authHeaders,
@@ -396,7 +455,14 @@ export function createConnectorClient({
       }
     }
 
-    const init = { method, headers: mergedHeaders, redirect };
+    const init = {
+      method,
+      headers: mergedHeaders,
+      redirect,
+      ...(typeof AbortSignal?.timeout === "function" && timeoutMs > 0
+        ? { signal: AbortSignal.timeout(timeoutMs) }
+        : {}),
+    };
     if (body !== null && body !== undefined) {
       if (typeof body === "string") {
         init.body = body;
@@ -416,6 +482,21 @@ export function createConnectorClient({
         url.toString(),
         errBody.slice(0, 500),
       );
+    }
+
+    if (binary) {
+      const contentLength = Number.parseInt(res.headers.get("content-length") ?? "0", 10);
+      if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+        throw new ConnectorError(service, `Binary response exceeds ${maxBytes} bytes`, 413, url.toString());
+      }
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (bytes.byteLength > maxBytes) {
+        throw new ConnectorError(service, `Binary response exceeds ${maxBytes} bytes`, 413, url.toString());
+      }
+      return {
+        contentType: res.headers.get("content-type") || "application/octet-stream",
+        bytes,
+      };
     }
 
     if (raw) {

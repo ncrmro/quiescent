@@ -15,7 +15,10 @@
       "default": "./src/index.mjs"
     },
     "./core": "./src/core.mjs",
+    "./uri": "./src/uri.mjs",
+    "./actions": "./src/actions.mjs",
     "./jellyfin": "./src/jellyfin.mjs",
+    "./immich": "./src/immich.mjs",
     "./arr": "./src/arr.mjs",
     "./forgejo": "./src/forgejo.mjs",
     "./grafana": "./src/grafana.mjs"

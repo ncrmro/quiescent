@@ -3,6 +3,11 @@
 // the bundle via virtual:quiescent-wiki instead.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import {
+  extractOrgGitForges,
+  type ConnectorUriConfig,
+  type OrgGitForgeBinding,
+} from "@quiescent/connectors";
 import { slug as githubSlug } from "github-slugger";
 import { parse as parseYaml } from "yaml";
 
@@ -15,6 +20,11 @@ export interface WikiOptions {
    * agree with the real routes. Defaults to the site root.
    */
   base?: string;
+  /**
+   * Optional connector URI configurations (e.g. Forgejo instances with default
+   * `fj` or custom schemes like `fj-partner`).
+   */
+  connectors?: ConnectorUriConfig[];
 }
 
 /** The Obsidian-style `[[...]]` link syntax; captures the inner target text. */
@@ -38,6 +48,10 @@ export interface WikiNote {
   text: string;
   /** Raw inner text of each `[[wikilink]]` in the note, in source order. */
   links: string[];
+  /** Raw Markdown body (without frontmatter), used for connector URI extraction. */
+  rawBody?: string;
+  /** Git forge bindings declared on Organization notes via frontmatter. */
+  gitForges?: OrgGitForgeBinding[];
   created?: string;
   updated?: string;
 }
@@ -99,6 +113,7 @@ interface Frontmatter {
   tags: string[];
   created?: string;
   updated?: string;
+  data: Record<string, unknown>;
   body: string;
 }
 
@@ -109,7 +124,7 @@ function asDateString(value: unknown): string | undefined {
 }
 
 function parseFrontmatter(source: string): Frontmatter {
-  const none: Frontmatter = { title: null, tags: [], body: source };
+  const none: Frontmatter = { title: null, tags: [], data: {}, body: source };
   const block = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
   if (!block) return none;
   let data: unknown;
@@ -128,6 +143,7 @@ function parseFrontmatter(source: string): Frontmatter {
     tags,
     created: asDateString(fm.created),
     updated: asDateString(fm.updated),
+    data: fm,
     body: source.slice(block[0].length),
   };
 }
@@ -175,18 +191,26 @@ export function scanNotes(options: WikiOptions): WikiNote[] {
     const source = readFileSync(file, "utf8");
     const fm = parseFrontmatter(source);
     const text = stripMarkdown(fm.body);
+    const basename = path.basename(relPath, ".md");
+    const isOrg =
+      relPath.startsWith("Organization/") ||
+      relPath.toLowerCase().startsWith("organizations/") ||
+      (fm.type ?? "").toLowerCase() === "organization";
+    const gitForges = isOrg ? extractOrgGitForges(fm.data, githubSlug(basename)) : [];
     notes.push({
       relPath,
       url: noteUrl(noteId(relPath), options.base),
       title: fm.title,
-      basename: path.basename(relPath, ".md"),
+      basename,
       type: fm.type,
       status: fm.status,
       tags: fm.tags,
       headings: extractHeadings(fm.body),
       excerpt: text.slice(0, 200),
       text,
+      rawBody: fm.body,
       links: extractLinks(source),
+      ...(gitForges.length > 0 ? { gitForges } : {}),
       created: fm.created,
       updated: fm.updated,
     });

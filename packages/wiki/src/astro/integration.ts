@@ -48,7 +48,7 @@ export function quiescentWiki(options: QuiescentWikiOptions): AstroIntegration {
                   const graph = buildWikiGraph(index, {
                     includeTags: options.tagsInGraph ?? true,
                   });
-                  const notes = index.notes.map(({ text, ...meta }) => meta);
+                  const notes = index.notes.map(({ text, rawBody, ...meta }) => meta);
                   return [
                     `export const searchIndex = ${JSON.stringify(buildSearchIndex(index))};`,
                     `export const graph = ${JSON.stringify(graph)};`,

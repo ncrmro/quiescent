@@ -15,6 +15,8 @@
       "default": "./src/core.mjs"
     },
     "./policy": "./src/policy.mjs",
+    "./live-search": "./src/live-search.mjs",
+    "./connector-write": "./src/connector-write.mjs",
     "./cloudflare": "./src/cloudflare-worker.mjs",
     "./astro": "./src/astro-md-route.mjs",
     "./astro-index": "./src/astro-index-route.mjs",
@@ -27,9 +29,12 @@
   "publishConfig": {
     "access": "public"
   },
+  "dependencies": {
+    "@quiescent/connectors": "workspace:*"
+  },
   "scripts": {
-    "build": "node --check src/core.mjs src/policy.mjs src/cloudflare-worker.mjs src/astro-md-route.mjs src/astro-index-route.mjs src/nextjs-route.mjs",
+    "build": "for f in src/*.mjs; do node --check \"$f\" || exit 1; done",
     "test": "node --test test/*.test.mjs",
-    "typecheck": "node --check src/core.mjs src/policy.mjs src/cloudflare-worker.mjs src/astro-md-route.mjs src/astro-index-route.mjs src/nextjs-route.mjs"
+    "typecheck": "for f in src/*.mjs; do node --check \"$f\" || exit 1; done"
   }
 }

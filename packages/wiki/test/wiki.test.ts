@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import MiniSearch from "minisearch";
@@ -10,6 +12,7 @@ import {
   resolveWikiTarget,
 } from "../src/graph.ts";
 import { scanNotes } from "../src/notes.ts";
+import { remarkWikiLinks } from "../src/remark-wiki-links.ts";
 import { buildSearchIndex, SEARCH_OPTIONS } from "../src/search.ts";
 
 const dir = path.join(fileURLToPath(new URL(".", import.meta.url)), "fixtures/wiki");
@@ -143,5 +146,100 @@ describe("mount prefix", () => {
     // Slashes in the option are normalised.
     const messy = buildWikiIndex({ dir, base: "docs/" });
     expect(resolveWikiTarget("Veggie", messy)).toBe("/docs/concepts/veggie");
+  });
+});
+
+describe("cross-org connector URI linking", () => {
+  test("resolves fj://, custom schemes, markdown links, and bare org/repo#num via Organization frontmatter", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "quiescent-wiki-uri-"));
+    try {
+      fs.mkdirSync(path.join(tmpDir, "Organization"), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, "Project"), { recursive: true });
+
+      fs.writeFileSync(
+        path.join(tmpDir, "Organization", "partner-labs.md"),
+        [
+          "---",
+          "title: Partner Labs",
+          "type: Organization",
+          "git_forges:",
+          "  - fj://partner-labs",
+          "---",
+          "# Partner Labs",
+        ].join("\n"),
+      );
+
+      fs.writeFileSync(
+        path.join(tmpDir, "Project", "greenhouse.md"),
+        [
+          "---",
+          "title: Orbital Greenhouse",
+          "---",
+          "# Orbital Greenhouse",
+          "",
+          "See [[fj://partner-labs/wiki/Architecture|Partner Architecture]], [[fj-partner://partner-labs/telemetry#2]], [Issue 1](fj://partner-labs/telemetry#1), and partner-labs/telemetry#3.",
+        ].join("\n"),
+      );
+
+      const wikiOpts = {
+        dir: tmpDir,
+        connectors: [
+          { scheme: "fj", baseUrl: "http://127.0.0.1:3100" },
+          { scheme: "fj-partner", baseUrl: "https://partner.example" },
+        ],
+      };
+
+      const index = buildWikiIndex(wikiOpts);
+      expect(resolveWikiTarget("fj://partner-labs/wiki/Architecture", index)).toBe(
+        "http://127.0.0.1:3100/partner-labs/wiki/src/branch/main/Architecture.md",
+      );
+      expect(resolveWikiTarget("fj-partner://partner-labs/telemetry#2", index)).toBe(
+        "https://partner.example/partner-labs/telemetry/issues/2",
+      );
+      expect(resolveWikiTarget("partner-labs/telemetry#3", index)).toBe(
+        "http://127.0.0.1:3100/partner-labs/telemetry/issues/3",
+      );
+
+      // No dead links reported for connector URIs
+      const report = validateWikiLinks(wikiOpts);
+      expect(report.dead).toEqual([]);
+
+      // Graph includes external connector nodes and edges
+      const graph = buildWikiGraph(index);
+      const extIds = graph.nodes.filter((n) => n.kind === "external").map((n) => n.id);
+      expect(extIds).toContain("ExternalNote:partner-labs-wiki-architecture");
+      expect(extIds).toContain("ForgejoIssue:partner-labs-telemetry-1");
+      expect(extIds).toContain("ForgejoIssue:fj-partner-partner-labs-telemetry-2");
+      expect(extIds).toContain("ForgejoIssue:partner-labs-telemetry-3");
+
+      // Remark plugin rewrites wikilinks, standard markdown links, and bare org refs
+      const transformer = remarkWikiLinks(wikiOpts)();
+      const tree = {
+        type: "root",
+        children: [
+          {
+            type: "paragraph",
+            children: [
+              { type: "text", value: "See [[fj://partner-labs/wiki/Architecture|Partner Arch]] and " },
+              {
+                type: "link",
+                url: "fj://partner-labs/telemetry#1",
+                children: [{ type: "text", value: "Issue 1" }],
+              },
+              { type: "text", value: " plus partner-labs/telemetry#3." },
+            ],
+          },
+        ],
+      };
+      transformer(tree, { path: "Project/greenhouse.md" });
+      const links = tree.children[0]!.children!.filter((n: { type: string }) => n.type === "link");
+      expect(links.map((l: { url?: string }) => l.url)).toEqual([
+        "http://127.0.0.1:3100/partner-labs/wiki/src/branch/main/Architecture.md",
+        "http://127.0.0.1:3100/partner-labs/telemetry/issues/1",
+        "http://127.0.0.1:3100/partner-labs/telemetry/issues/3",
+      ]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

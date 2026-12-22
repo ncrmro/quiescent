@@ -1,5 +1,6 @@
 node_modules/
 dist/
+coverage/
 .astro/
 .wrangler/
 .dev.vars
@@ -8,3 +9,7 @@ dist/
 *.tsbuildinfo
 test-results/
 playwright-report/
+.local/
+examples/*/e2e/evidence/
+examples/media-connectors/fixtures/
+examples/media-connectors/wiki/

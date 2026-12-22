@@ -24,7 +24,11 @@ export function validateWikiLinks(options: WikiOptions): LinkReport {
 
   for (const note of index.notes) {
     for (const raw of note.links) {
-      const target = raw.split("|")[0]!.split("#")[0]!.trim();
+      const beforeAlias = raw.split("|")[0]!.trim();
+      if (!beforeAlias) continue;
+      // Preserve `#123` issue numbers on connector URIs; strip `#heading` only for local notes.
+      const isExternal = index.uriResolver.resolve(beforeAlias, { allowBarePath: true }) !== null;
+      const target = isExternal ? beforeAlias : beforeAlias.split("#")[0]!.trim();
       if (!target) continue;
       totalOccurrences++;
       seenTargets.add(normalizeName(target));

@@ -1,0 +1,26 @@
+{
+  "name": "@quiescent/example-forgejo-wiki",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Forgejo Compose + Quiescent wiki example with cross-org connector URIs, live PKCE/API-token search, and native Playwright E2E",
+  "scripts": {
+    "bootstrap": "bash ./bootstrap.sh",
+    "seed": "node ./seed.mjs",
+    "dev": "node ./server.mjs",
+    "down": "docker compose -f ./compose.yaml down -v",
+    "test:e2e": "playwright test -c ./e2e/playwright.config.ts",
+    "test:e2e:evidence": "E2E_EVIDENCE=1 playwright test -c ./e2e/playwright.config.ts"
+  },
+  "dependencies": {
+    "@quiescent/agent-routes": "workspace:*",
+    "@quiescent/auth-pkce": "workspace:*",
+    "@quiescent/connectors": "workspace:*",
+    "@quiescent/graph": "workspace:*",
+    "@quiescent/server": "workspace:*",
+    "@quiescent/wiki": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1"
+  }
+}
