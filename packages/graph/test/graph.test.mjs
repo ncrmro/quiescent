@@ -17,12 +17,15 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REAL_WIKI_DIR = "/home/ncrmro/repos/ncrmro/wiki";
+const HAS_REAL_WIKI = fs.existsSync(REAL_WIKI_DIR);
+const SYNTHETIC_WIKI_DIR = path.resolve(__dirname, "../../../benchmarks/synthetic-wiki");
 const CLI_PATH = path.join(__dirname, "..", "bin/qgraph.mjs");
 const SCHEMA_PATH = path.join(__dirname, "..", "schema/graph.schema.json");
 const MCP_TOOLS_PATH = path.join(__dirname, "..", "mcp-tools.json");
 
-const graph = scanWiki(REAL_WIKI_DIR);
-const nodeIds = new Set(graph.nodes.map((n) => n.id));
+const syntheticGraph = scanWiki(SYNTHETIC_WIKI_DIR);
+const graph = HAS_REAL_WIKI ? scanWiki(REAL_WIKI_DIR) : null;
+const nodeIds = new Set((graph?.nodes ?? []).map((n) => n.id));
 
 test("schema/graph.schema.json is valid minimal Draft-07 JSON Schema", () => {
   const schema = JSON.parse(fs.readFileSync(SCHEMA_PATH, "utf8"));
@@ -31,7 +34,63 @@ test("schema/graph.schema.json is valid minimal Draft-07 JSON Schema", () => {
   assert.equal(schema.additionalProperties, false);
 });
 
-test("scanWiki scans real /home/ncrmro/repos/ncrmro/wiki into canonical schema-valid graph", () => {
+test("scanWiki, queryGraph, searchGraph, readWikiMarkdown, and CLI work against synthetic wiki", async () => {
+  assert.deepEqual(validateGraph(syntheticGraph), []);
+  assert.equal(syntheticGraph.schema_version, "1.0.0");
+  assert.ok(syntheticGraph.nodes.length >= 100);
+  assert.ok(syntheticGraph.edges.length >= 100);
+  const rootId = "Person:alex-mercer";
+  assert.ok(syntheticGraph.nodes.some((n) => n.id === rootId), `expected ${rootId} in synthetic wiki`);
+
+  const sub = queryGraph(syntheticGraph, rootId, { hops: 2 });
+  assert.deepEqual(validateGraph(sub), []);
+  assert.ok(sub.nodes.length > 1);
+
+  const lex = await searchGraph(syntheticGraph, "helion labs orbital nutrition", {
+    mode: "lexical",
+    limit: 5,
+  });
+  assert.equal(lex.mode, "lexical");
+  assert.ok(lex.results.length > 0);
+
+  const hyb = await searchGraph(syntheticGraph, "helion labs orbital nutrition", {
+    mode: "hybrid",
+    limit: 5,
+    embeddingProvider: new DeterministicHashEmbeddingProvider({ dimensions: 128 }),
+  });
+  assert.equal(hyb.mode, "hybrid");
+  assert.ok(hyb.results.length > 0);
+
+  const doc = readWikiMarkdown(SYNTHETIC_WIKI_DIR, "Organization/helion-labs.md");
+  assert.ok(doc.body.length > 0);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "qgraph-synth-"));
+  const outGraph = path.join(tmpDir, "graph.json");
+  try {
+    execFileSync(process.execPath, [CLI_PATH, "scan", SYNTHETIC_WIKI_DIR, "--out", outGraph], {
+      encoding: "utf8",
+    });
+    assert.ok(fs.existsSync(outGraph));
+    const qOut = JSON.parse(
+      execFileSync(process.execPath, [CLI_PATH, "query", outGraph, rootId, "--hops", "2"], {
+        encoding: "utf8",
+      })
+    );
+    assert.ok(qOut.nodes.length > 1);
+    const sOut = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [CLI_PATH, "search", outGraph, "helion labs", "--mode", "lexical", "--limit", "3"],
+        { encoding: "utf8" }
+      )
+    );
+    assert.ok(sOut.results.length > 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("scanWiki scans real /home/ncrmro/repos/ncrmro/wiki into canonical schema-valid graph", { skip: !HAS_REAL_WIKI }, () => {
   assert.deepEqual(validateGraph(graph), []);
   assert.equal(graph.schema_version, "1.0.0");
   assert.equal(graph.root, "Person:nicholas-romero");
@@ -74,7 +133,7 @@ test("scanWiki scans real /home/ncrmro/repos/ncrmro/wiki into canonical schema-v
   assert.match(rq146.provenance.path, /RQ-0146/);
 });
 
-test("2-hop BFS from Person:nicholas-romero reaches key people, Artera, Rice Mars meeting, and RQ-0146", () => {
+test("2-hop BFS from Person:nicholas-romero reaches key people, Artera, Rice Mars meeting, and RQ-0146", { skip: !HAS_REAL_WIKI }, () => {
   const sub = queryGraph(graph, "Person:nicholas-romero", { hops: 2 });
   assert.deepEqual(validateGraph(sub), []);
   assert.equal(sub.root, "Person:nicholas-romero");
@@ -94,7 +153,7 @@ test("2-hop BFS from Person:nicholas-romero reaches key people, Artera, Rice Mar
   }
 });
 
-test("lexical BM25 search finds Rice Mars meeting, RQ-0146 smoothies, and NASA Trick", async () => {
+test("lexical BM25 search finds Rice Mars meeting, RQ-0146 smoothies, and NASA Trick", { skip: !HAS_REAL_WIKI }, async () => {
   const rice = await searchGraph(graph, "Becoming Martian Rice Baker Institute", {
     mode: "lexical",
     limit: 5,
@@ -128,7 +187,7 @@ test("lexical BM25 search finds Rice Mars meeting, RQ-0146 smoothies, and NASA T
   );
 });
 
-test("hybrid search combines BM25 lexical + DeterministicHashEmbeddingProvider via RRF", async () => {
+test("hybrid search combines BM25 lexical + DeterministicHashEmbeddingProvider via RRF", { skip: !HAS_REAL_WIKI }, async () => {
   const provider = new DeterministicHashEmbeddingProvider({ dimensions: 256 });
   const res = await searchGraph(graph, "Artera spacecraft recovery paper NASA Trick", {
     mode: "hybrid",
@@ -204,12 +263,14 @@ test("mcp-tools.json defines wiki_graph_query, wiki_search, and wiki_read_md bac
     assert.ok(tool.cli_binding?.export);
   }
 
-  const doc = readWikiMarkdown(REAL_WIKI_DIR, "Organization/artera.md");
-  assert.equal(doc.frontmatter.forgejo_org, "artera");
-  assert.match(doc.body, /RQ-0146/);
+  if (HAS_REAL_WIKI) {
+    const doc = readWikiMarkdown(REAL_WIKI_DIR, "Organization/artera.md");
+    assert.equal(doc.frontmatter.forgejo_org, "artera");
+    assert.match(doc.body, /RQ-0146/);
+  }
 });
 
-test("CLI end-to-end: qgraph scan, query, search (lexical & hybrid), and read", () => {
+test("CLI end-to-end: qgraph scan, query, search (lexical & hybrid), and read", { skip: !HAS_REAL_WIKI }, () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "qgraph-test-"));
   const outGraph = path.join(tmpDir, "graph.json");
 

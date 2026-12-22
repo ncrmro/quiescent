@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   CANONICAL_ID_RE,
   buildAgentIndex,
@@ -20,10 +23,96 @@ import {
   createNextWikiRoute,
 } from "../src/nextjs-route.mjs";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SYNTHETIC_WIKI_DIR = path.resolve(__dirname, "../../../benchmarks/synthetic-wiki");
 const WIKI_DIR = "/home/ncrmro/repos/ncrmro/wiki";
+const HAS_REAL_WIKI = fs.existsSync(WIKI_DIR);
 const VALID_TOKEN = "test-agent-bearer-token";
 const VALID_PAYMENT = "x402-signed-proof-valid";
 
+const gateConfig = {
+  validTokens: [VALID_TOKEN],
+  validPaymentProofs: [VALID_PAYMENT],
+  siteTitle: "ncrmro/wiki",
+};
+
+describe("agent-routes against synthetic wiki (CI-safe)", () => {
+  const synthIndex = buildAgentIndex({
+    dir: SYNTHETIC_WIKI_DIR,
+    repo: "quiescent/synthetic-wiki",
+  });
+  const synthNextIndex = buildAgentIndex({
+    dir: SYNTHETIC_WIKI_DIR,
+    repo: "quiescent/synthetic-wiki",
+    base: "/wiki",
+  });
+
+  it("indexes synthetic wiki and serves Astro & Next.js routes with access gating", async () => {
+    assert.ok(synthIndex.nodes.length >= 100);
+    for (const node of synthIndex.nodes) {
+      assert.match(node.id, CANONICAL_ID_RE);
+    }
+
+    const publicIndex = buildIndexMap(synthIndex, { includePrivate: false });
+    assert.ok(publicIndex.nodes.every((n) => n.access !== "private"));
+    const llms = renderLlmsTxt(synthIndex, { includePrivate: false, siteTitle: "Synthetic" });
+    assert.match(llms, /Organization:helion-labs/);
+
+    const mdRoute = createAstroMdRoute(synthIndex, gateConfig);
+    const negotiatedRoute = createAstroNegotiatedRoute(synthIndex, gateConfig);
+    const indexRoute = createAstroIndexRoute(synthIndex, gateConfig);
+    const llmsRoute = createAstroLlmsTxtRoute(synthIndex, gateConfig);
+
+    const pubRes = await mdRoute.GET({
+      request: new Request("https://wiki.example.com/organization/helion-labs.md", {
+        headers: { Accept: "text/markdown" },
+      }),
+      params: { slug: "organization/helion-labs" },
+    });
+    assert.equal(pubRes.status, 200);
+    assert.equal(pubRes.headers.get("x-graph-node-id"), "Organization:helion-labs");
+
+    const unpaidRes = await negotiatedRoute.GET({
+      request: new Request("https://wiki.example.com/idea/orbital-nutrition-mission-planning", {
+        headers: { Accept: "text/html" },
+      }),
+      params: { slug: "idea/orbital-nutrition-mission-planning" },
+    });
+    assert.equal(unpaidRes.status, 402);
+
+    const paidRes = await mdRoute.GET({
+      request: new Request("https://wiki.example.com/idea/orbital-nutrition-mission-planning.md", {
+        headers: { Accept: "text/markdown", "X-Payment": VALID_PAYMENT },
+      }),
+      params: { slug: "idea/orbital-nutrition-mission-planning" },
+    });
+    assert.equal(paidRes.status, 200);
+
+    const idxRes = await indexRoute.GET({
+      request: new Request("https://wiki.example.com/index.json"),
+    });
+    assert.equal(idxRes.status, 200);
+
+    const llmsRes = await llmsRoute.GET({
+      request: new Request("https://wiki.example.com/llms.txt"),
+    });
+    assert.equal(llmsRes.status, 200);
+
+    const nextWikiRoute = createNextWikiRoute(synthNextIndex, gateConfig);
+    const nextIdxRoute = createNextIndexRoute(synthNextIndex, gateConfig);
+    const nextLlmsRoute = createNextLlmsTxtRoute(synthNextIndex, gateConfig);
+
+    const nextRes = await nextWikiRoute.GET(
+      new Request("https://app.example.com/wiki/organization/helion-labs.md"),
+      { params: Promise.resolve({ slug: ["organization", "helion-labs.md"] }) },
+    );
+    assert.equal(nextRes.status, 200);
+    assert.equal((await nextIdxRoute.GET(new Request("https://app.example.com/wiki/index.json"))).status, 200);
+    assert.equal((await nextLlmsRoute.GET(new Request("https://app.example.com/wiki/llms.txt"))).status, 200);
+  });
+});
+
+if (HAS_REAL_WIKI) {
 const wikiIndex = buildAgentIndex({
   dir: WIKI_DIR,
   repo: "ncrmro/wiki",
@@ -34,12 +123,6 @@ const nextWikiIndex = buildAgentIndex({
   repo: "ncrmro/wiki",
   base: "/wiki",
 });
-
-const gateConfig = {
-  validTokens: [VALID_TOKEN],
-  validPaymentProofs: [VALID_PAYMENT],
-  siteTitle: "ncrmro/wiki",
-};
 
 describe("core index builder against real /home/ncrmro/repos/ncrmro/wiki", () => {
   it("indexes wiki notes with Draft-07 canonical node IDs and resolves folder-qualified wikilinks", () => {
@@ -426,3 +509,4 @@ describe("Next.js App Router route handlers (app/wiki/[...slug]/route.ts)", () =
     assert.match(await llmsRes.text(), /\/wiki\/organization\/artera\.md/);
   });
 });
+}

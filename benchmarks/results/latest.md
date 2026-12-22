@@ -3,22 +3,22 @@
 - **Synthetic Wiki**: `benchmarks/synthetic-wiki/` (146 nodes, 583 edges)
 - **Iterations**: 50 warm iterations per operation (5 warmup)
 - **Runtime**: Node v24.22.2 / go version go1.26.5 linux/amd64 (linux/x64)
-- **Recorded At**: 2026-12-22T22:37:45.988Z
+- **Recorded At**: 2026-12-22T22:41:38.769Z
 
 | Operation | Iterations | p50 (ms) | p95 (ms) | Mean (ms) | Throughput (ops/s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| @quiescent/graph: scanWiki | 50 | 4.245 | 5.604 | 4.400 | 227.3 |
-| @quiescent/graph: queryGraph (2-hop BFS) | 50 | 0.178 | 0.273 | 0.194 | 5143.6 |
-| @quiescent/graph: searchGraph (lexical BM25) | 50 | 1.370 | 1.570 | 1.380 | 724.8 |
-| @quiescent/graph: searchGraph (hybrid RRF) | 50 | 4.432 | 6.238 | 4.608 | 217.0 |
-| clients/go: qgraph-go -validate-only | 50 | 13.221 | 13.963 | 13.215 | 75.7 |
-| @quiescent/agent-routes: handleWikiRequest (.md public) | 50 | 0.071 | 0.167 | 0.088 | 11369.8 |
-| @quiescent/agent-routes: handleWikiRequest (agent-402 challenge) | 50 | 0.073 | 0.112 | 0.080 | 12537.3 |
-| @quiescent/agent-routes: handleWikiRequest (private 404) | 50 | 0.050 | 0.072 | 0.053 | 18988.7 |
-| @quiescent/agent-routes: handleIndexRequest (/index.json) | 50 | 0.298 | 0.465 | 0.328 | 3050.7 |
-| @quiescent/connectors: resolveConnectorUri (5 URI forms) | 50 | 0.012 | 0.015 | 0.012 | 81962.6 |
-| @quiescent/connectors: mergeGraphs (146 wiki + 50 connector) | 50 | 0.087 | 0.160 | 0.102 | 9766.8 |
-| @quiescent/connectors: validateJsonSchema (oneOf + discriminator) | 50 | 0.009 | 0.016 | 0.010 | 102057.3 |
-| @quiescent/connectors: renderStructuredMarkdown | 50 | 0.005 | 0.007 | 0.005 | 198329.3 |
-| @quiescent/agent-routes: handleLiveSearchRequest (wiki + mock connector) | 50 | 1.444 | 2.216 | 1.573 | 635.8 |
-| @quiescent/agent-routes: handleConnectorWriteRequest (auth + schema + exec) | 50 | 0.103 | 0.165 | 0.109 | 9175.7 |
+| @quiescent/graph: scanWiki | 50 | 4.233 | 6.066 | 4.469 | 223.8 |
+| @quiescent/graph: queryGraph (2-hop BFS) | 50 | 0.173 | 0.260 | 0.191 | 5235.3 |
+| @quiescent/graph: searchGraph (lexical BM25) | 50 | 1.353 | 1.545 | 1.341 | 745.9 |
+| @quiescent/graph: searchGraph (hybrid RRF) | 50 | 4.379 | 6.749 | 4.621 | 216.4 |
+| clients/go: qgraph-go -validate-only | 50 | 13.289 | 14.932 | 13.450 | 74.4 |
+| @quiescent/agent-routes: handleWikiRequest (.md public) | 50 | 0.069 | 0.143 | 0.081 | 12421.8 |
+| @quiescent/agent-routes: handleWikiRequest (agent-402 challenge) | 50 | 0.082 | 0.121 | 0.086 | 11600.9 |
+| @quiescent/agent-routes: handleWikiRequest (private 404) | 50 | 0.057 | 0.079 | 0.061 | 16477.2 |
+| @quiescent/agent-routes: handleIndexRequest (/index.json) | 50 | 0.281 | 0.498 | 0.319 | 3131.7 |
+| @quiescent/connectors: resolveConnectorUri (5 URI forms) | 50 | 0.012 | 0.015 | 0.012 | 81732.6 |
+| @quiescent/connectors: mergeGraphs (146 wiki + 50 connector) | 50 | 0.086 | 0.137 | 0.098 | 10237.7 |
+| @quiescent/connectors: validateJsonSchema (oneOf + discriminator) | 50 | 0.009 | 0.013 | 0.010 | 104585.7 |
+| @quiescent/connectors: renderStructuredMarkdown | 50 | 0.005 | 0.006 | 0.005 | 197153.1 |
+| @quiescent/agent-routes: handleLiveSearchRequest (wiki + mock connector) | 50 | 1.444 | 1.817 | 1.529 | 654.0 |
+| @quiescent/agent-routes: handleConnectorWriteRequest (auth + schema + exec) | 50 | 0.107 | 0.174 | 0.117 | 8570.4 |
