@@ -2,6 +2,8 @@ name: release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*.*.*"
   workflow_dispatch:
@@ -12,7 +14,34 @@ on:
         type: string
 
 jobs:
+  check-release-worthy:
+    runs-on: ubuntu-latest
+    outputs:
+      release_worthy: ${{ steps.classify.outputs.release_worthy }}
+      reason: ${{ steps.classify.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: classify
+        run: |
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]] || [[ "${GITHUB_EVENT_NAME:-}" == "workflow_dispatch" ]]; then
+            echo "release_worthy=true" >> "$GITHUB_OUTPUT"
+            echo "reason=tag-or-dispatch:${GITHUB_REF_NAME:-main}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          MSG="$(git log -1 --pretty=%B)"
+          if printf '%s\n' "$MSG" | grep -qE '^(feat|fix|perf)(\([^)]+\))?!?:|BREAKING CHANGE:'; then
+            echo "release_worthy=true" >> "$GITHUB_OUTPUT"
+            echo "reason=conventional-commit:${GITHUB_SHA:0:8}" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_worthy=false" >> "$GITHUB_OUTPUT"
+            echo "reason=non-release-commit:${GITHUB_SHA:0:8}" >> "$GITHUB_OUTPUT"
+          fi
+
   benchmark-and-build:
+    needs: check-release-worthy
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +87,61 @@ jobs:
             -H "Content-Type: application/json" \
             -d "$(node -e 'console.log(JSON.stringify({ tag_name: process.env.TAG_NAME, name: process.env.TAG_NAME, body: process.argv[1] }))' "$BODY")" \
             "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases" || true
-      - uses: actions/upload-artifact@v3
+      - uses: https://git.ncrmro.com/gh/actions-upload-artifact@v4
         with:
           name: release-assets
           path: release-assets/
+
+  trigger-wiki-update-and-verify:
+    needs: check-release-worthy
+    if: needs.check-release-worthy.outputs.release_worthy == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger ks-config wiki reconciliation
+        env:
+          DISPATCH_TOKEN: ${{ secrets.KS_CONFIG_DISPATCH_TOKEN || secrets.FORGEJO_TOKEN }}
+          REASON: ${{ needs.check-release-worthy.outputs.reason }}
+          QUIESCENT_REF: ${{ github.ref_name }}
+          API_URL: ${{ github.api_url }}
+        run: |
+          if [[ -z "${DISPATCH_TOKEN:-}" ]]; then
+            echo "::warning::KS_CONFIG_DISPATCH_TOKEN / FORGEJO_TOKEN not set; skipping ks-config workflow dispatch and proceeding to live wiki verification"
+            exit 0
+          fi
+          PAYLOAD="$(node -e 'console.log(JSON.stringify({ ref: "main", inputs: { quiescent_ref: process.env.QUIESCENT_REF || "main", reason: process.env.REASON || "quiescent-release" } }))')"
+          curl -fsSL -X POST \
+            -H "Authorization: token ${DISPATCH_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "${API_URL%/}/repos/ncrmro/ks-config/actions/workflows/release.yml/dispatches"
+          echo "Dispatched ncrmro/ks-config release.yml for ${QUIESCENT_REF} (${REASON})"
+
+      - name: Verify https://wiki.ncrmro.com is live
+        env:
+          WIKI_URL: https://wiki.ncrmro.com
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 90))
+          last_err=""
+          while true; do
+            health="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "${WIKI_URL}/healthz" 2>&1 || true)"
+            cfg_file="$(mktemp)"
+            idx_file="$(mktemp)"
+            cfg_code="$(curl -sS -o "$cfg_file" -w '%{http_code}' --max-time 10 "${WIKI_URL}/config.json" 2>&1 || true)"
+            idx_code="$(curl -sS -o "$idx_file" -w '%{http_code}' --max-time 10 "${WIKI_URL}/" 2>&1 || true)"
+            if [[ "$health" == "200" && "$cfg_code" == "200" && "$idx_code" == "200" ]] \
+              && grep -q '"forgejoUrl"' "$cfg_file" \
+              && grep -qi '<title>Wiki</title>' "$idx_file"; then
+              rm -f "$cfg_file" "$idx_file"
+              echo "Verified ${WIKI_URL} is live (/healthz=200, /config.json=200, /=200)"
+              exit 0
+            fi
+            last_err="healthz=${health} config=${cfg_code} index=${idx_code} body=$(head -c 160 "$cfg_file" 2>/dev/null || true)"
+            rm -f "$cfg_file" "$idx_file"
+            if (( SECONDS >= deadline )); then
+              echo "::error::${WIKI_URL} live verification failed: ${last_err}"
+              exit 1
+            fi
+            echo "Waiting for ${WIKI_URL} (${last_err})..."
+            sleep 5
+          done
