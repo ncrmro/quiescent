@@ -169,6 +169,22 @@ export function createJellyfinConnector({
       );
     },
 
+    /** O(1) headline stats (movies, series, albums, songs via /Items/Counts). */
+    async stats() {
+      const data = await client.request("/Items/Counts");
+      return {
+        source: "jellyfin",
+        status: "ok",
+        counts: {
+          movies: Number(data?.MovieCount ?? 0),
+          series: Number(data?.SeriesCount ?? 0),
+          albums: Number(data?.AlbumCount ?? 0),
+          songs: Number(data?.SongCount ?? 0),
+        },
+        updatedAt: new Date().toISOString(),
+      };
+    },
+
     /** Live search across Jellyfin media items returning normalized Quiescent hits. */
     async search({ query = "", limit = 10, userId: overrideUserId } = {}) {
       const q = String(query ?? "").trim();

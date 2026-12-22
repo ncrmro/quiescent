@@ -287,6 +287,25 @@ export function createImmichConnector({
       };
     },
 
+    /** O(1) headline stats (photos, videos, usage bytes, and named people). */
+    async stats() {
+      const [serverStats, people] = await Promise.all([
+        client.request("/api/server/statistics"),
+        connector.listPeople().catch(() => []),
+      ]);
+      return {
+        source: "immich",
+        status: "ok",
+        counts: {
+          photos: Number(serverStats?.photos ?? 0),
+          videos: Number(serverStats?.videos ?? 0),
+          usage_bytes: Number(serverStats?.usage ?? 0),
+          people: Array.isArray(people) ? people.length : 0,
+        },
+        updatedAt: new Date().toISOString(),
+      };
+    },
+
     /** Live search across Immich albums and assets returning normalized Quiescent hits. */
     async search({ query = "", limit = 10 } = {}) {
       const q = String(query ?? "").trim().toLowerCase();

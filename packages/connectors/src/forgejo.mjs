@@ -278,6 +278,35 @@ export function createForgejoConnector({
       );
     },
 
+    /** O(1) headline stats (open issues across orgs + accessible repos via X-Total-Count). */
+    async stats() {
+      const [issuesRes, reposRes] = await Promise.all([
+        client.request("/api/v1/repos/issues/search", {
+          query: { state: "open", limit: 1 },
+          returnHeaders: true,
+        }),
+        client.request("/api/v1/user/repos", {
+          query: { limit: 1 },
+          returnHeaders: true,
+        }),
+      ]);
+      const parseCount = (res) => {
+        const rawHeader = res?.headers?.get?.("x-total-count");
+        const parsed = Number.parseInt(rawHeader ?? "", 10);
+        if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+        return Array.isArray(res?.data) ? res.data.length : 0;
+      };
+      return {
+        source: "forgejo",
+        status: "ok",
+        counts: {
+          open_issues: parseCount(issuesRes),
+          repos: parseCount(reposRes),
+        },
+        updatedAt: new Date().toISOString(),
+      };
+    },
+
     /** Project Forgejo issues into canonical Quiescent graph nodes. */
     issuesToGraphNodes(owner, repo, issues = []) {
       return issues.map((issue) =>

@@ -616,3 +616,75 @@ export function readWikiMarkdown(wikiDir, relPath) {
   const { frontmatter, body } = parseFrontmatter(content);
   return { path: relPath, frontmatter, body, raw: content };
 }
+
+/**
+ * Compute O(V + E) connector-agnostic cross-source rollups for every node in a
+ * Quiescent graph. Returns per-node neighbor counts grouped by neighbor source
+ * and edge type, plus global node counts by source.
+ */
+export function computeNodeRollups(graph, { sources = null } = {}) {
+  const nodes = Array.isArray(graph?.nodes) ? graph.nodes : [];
+  const edges = Array.isArray(graph?.edges) ? graph.edges : [];
+  const rawSources = Array.isArray(sources)
+    ? sources
+    : typeof sources === "string"
+      ? sources.split(",")
+      : null;
+  const cleanedSources = rawSources ? rawSources.map((s) => String(s).trim().toLowerCase()).filter(Boolean) : null;
+  const sourceSet = cleanedSources && !cleanedSources.includes("*") ? new Set(cleanedSources) : null;
+
+  const nodeById = new Map();
+  const global_by_source = {};
+  for (const node of nodes) {
+    if (!node?.id) continue;
+    const src = resolveNodeSource(node);
+    if (sourceSet && !sourceSet.has(src)) continue;
+    nodeById.set(node.id, { node, source: src });
+    global_by_source[src] = (global_by_source[src] || 0) + 1;
+  }
+
+  const node_counts = {};
+  const ensure = (id) => {
+    if (!node_counts[id]) {
+      node_counts[id] = { total: 0, by_source: {}, by_edge_type: {} };
+    }
+    return node_counts[id];
+  };
+
+  for (const id of nodeById.keys()) {
+    ensure(id);
+  }
+
+  const seenNeighbors = new Map();
+  const recordLink = (targetId, neighborId, neighborSource, edgeType) => {
+    let seen = seenNeighbors.get(targetId);
+    if (!seen) {
+      seen = new Set();
+      seenNeighbors.set(targetId, seen);
+    }
+    const key = `${neighborId}\0${edgeType}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    const entry = ensure(targetId);
+    entry.total += 1;
+    entry.by_source[neighborSource] = (entry.by_source[neighborSource] || 0) + 1;
+    entry.by_edge_type[edgeType] = (entry.by_edge_type[edgeType] || 0) + 1;
+  };
+
+  for (const edge of edges) {
+    if (!edge?.from || !edge?.to || edge.from === edge.to) continue;
+    const fromRec = nodeById.get(edge.from);
+    const toRec = nodeById.get(edge.to);
+    if (!fromRec || !toRec) continue;
+    const etype = String(edge.type || "Related");
+    recordLink(edge.from, edge.to, toRec.source, etype);
+    recordLink(edge.to, edge.from, fromRec.source, etype);
+  }
+
+  return {
+    total_nodes: nodeById.size,
+    global_by_source,
+    node_counts,
+  };
+}

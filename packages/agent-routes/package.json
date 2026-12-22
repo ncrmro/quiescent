@@ -17,6 +17,7 @@
     "./policy": "./src/policy.mjs",
     "./live-search": "./src/live-search.mjs",
     "./connector-write": "./src/connector-write.mjs",
+    "./stats": "./src/stats.mjs",
     "./cloudflare": "./src/cloudflare-worker.mjs",
     "./astro": "./src/astro-md-route.mjs",
     "./astro-index": "./src/astro-index-route.mjs",

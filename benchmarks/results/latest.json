@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "recorded_at": "2026-12-22T22:41:38.769Z",
+  "recorded_at": "2026-12-22T23:45:56.727Z",
   "iterations": 50,
   "warmup": 5,
   "corpus": {
@@ -19,152 +19,152 @@
     {
       "name": "@quiescent/graph: scanWiki",
       "iterations": 50,
-      "min_ms": 3.824,
-      "p50_ms": 4.233,
-      "p95_ms": 6.066,
-      "mean_ms": 4.469,
-      "max_ms": 7.179,
-      "ops_per_sec": 223.8
+      "min_ms": 3.762,
+      "p50_ms": 4.054,
+      "p95_ms": 5.641,
+      "mean_ms": 4.208,
+      "max_ms": 5.784,
+      "ops_per_sec": 237.7
     },
     {
       "name": "@quiescent/graph: queryGraph (2-hop BFS)",
       "iterations": 50,
-      "min_ms": 0.163,
-      "p50_ms": 0.173,
-      "p95_ms": 0.26,
-      "mean_ms": 0.191,
-      "max_ms": 0.39,
-      "ops_per_sec": 5235.3
+      "min_ms": 0.161,
+      "p50_ms": 0.185,
+      "p95_ms": 0.526,
+      "mean_ms": 0.224,
+      "max_ms": 0.607,
+      "ops_per_sec": 4465.7
     },
     {
       "name": "@quiescent/graph: searchGraph (lexical BM25)",
       "iterations": 50,
       "min_ms": 1.23,
-      "p50_ms": 1.353,
-      "p95_ms": 1.545,
-      "mean_ms": 1.341,
-      "max_ms": 1.624,
-      "ops_per_sec": 745.9
+      "p50_ms": 1.369,
+      "p95_ms": 2.396,
+      "mean_ms": 1.45,
+      "max_ms": 2.625,
+      "ops_per_sec": 689.5
     },
     {
       "name": "@quiescent/graph: searchGraph (hybrid RRF)",
       "iterations": 50,
-      "min_ms": 4.289,
-      "p50_ms": 4.379,
-      "p95_ms": 6.749,
-      "mean_ms": 4.621,
-      "max_ms": 6.951,
-      "ops_per_sec": 216.4
+      "min_ms": 4.313,
+      "p50_ms": 4.351,
+      "p95_ms": 4.53,
+      "mean_ms": 4.394,
+      "max_ms": 4.71,
+      "ops_per_sec": 227.6
     },
     {
       "name": "clients/go: qgraph-go -validate-only",
       "iterations": 50,
-      "min_ms": 11.941,
-      "p50_ms": 13.289,
-      "p95_ms": 14.932,
-      "mean_ms": 13.45,
-      "max_ms": 15.342,
-      "ops_per_sec": 74.4
+      "min_ms": 12.071,
+      "p50_ms": 12.871,
+      "p95_ms": 13.724,
+      "mean_ms": 12.833,
+      "max_ms": 14.128,
+      "ops_per_sec": 77.9
     },
     {
       "name": "@quiescent/agent-routes: handleWikiRequest (.md public)",
       "iterations": 50,
-      "min_ms": 0.049,
-      "p50_ms": 0.069,
-      "p95_ms": 0.143,
-      "mean_ms": 0.081,
-      "max_ms": 0.304,
-      "ops_per_sec": 12421.8
+      "min_ms": 0.047,
+      "p50_ms": 0.061,
+      "p95_ms": 0.151,
+      "mean_ms": 0.071,
+      "max_ms": 0.247,
+      "ops_per_sec": 14046.8
     },
     {
       "name": "@quiescent/agent-routes: handleWikiRequest (agent-402 challenge)",
       "iterations": 50,
-      "min_ms": 0.063,
-      "p50_ms": 0.082,
-      "p95_ms": 0.121,
-      "mean_ms": 0.086,
-      "max_ms": 0.156,
-      "ops_per_sec": 11600.9
+      "min_ms": 0.06,
+      "p50_ms": 0.071,
+      "p95_ms": 0.107,
+      "mean_ms": 0.075,
+      "max_ms": 0.132,
+      "ops_per_sec": 13257.2
     },
     {
       "name": "@quiescent/agent-routes: handleWikiRequest (private 404)",
       "iterations": 50,
-      "min_ms": 0.042,
-      "p50_ms": 0.057,
-      "p95_ms": 0.079,
-      "mean_ms": 0.061,
-      "max_ms": 0.119,
-      "ops_per_sec": 16477.2
+      "min_ms": 0.041,
+      "p50_ms": 0.046,
+      "p95_ms": 0.066,
+      "mean_ms": 0.05,
+      "max_ms": 0.083,
+      "ops_per_sec": 20132.2
     },
     {
       "name": "@quiescent/agent-routes: handleIndexRequest (/index.json)",
       "iterations": 50,
-      "min_ms": 0.194,
-      "p50_ms": 0.281,
-      "p95_ms": 0.498,
-      "mean_ms": 0.319,
-      "max_ms": 1.73,
-      "ops_per_sec": 3131.7
+      "min_ms": 0.227,
+      "p50_ms": 0.271,
+      "p95_ms": 0.37,
+      "mean_ms": 0.303,
+      "max_ms": 1.361,
+      "ops_per_sec": 3304.3
     },
     {
       "name": "@quiescent/connectors: resolveConnectorUri (5 URI forms)",
       "iterations": 50,
-      "min_ms": 0.012,
-      "p50_ms": 0.012,
-      "p95_ms": 0.015,
-      "mean_ms": 0.012,
-      "max_ms": 0.019,
-      "ops_per_sec": 81732.6
+      "min_ms": 0.014,
+      "p50_ms": 0.015,
+      "p95_ms": 0.018,
+      "mean_ms": 0.015,
+      "max_ms": 0.027,
+      "ops_per_sec": 65218
     },
     {
       "name": "@quiescent/connectors: mergeGraphs (146 wiki + 50 connector)",
       "iterations": 50,
-      "min_ms": 0.08,
+      "min_ms": 0.079,
       "p50_ms": 0.086,
-      "p95_ms": 0.137,
-      "mean_ms": 0.098,
-      "max_ms": 0.145,
-      "ops_per_sec": 10237.7
+      "p95_ms": 0.118,
+      "mean_ms": 0.094,
+      "max_ms": 0.142,
+      "ops_per_sec": 10607
     },
     {
       "name": "@quiescent/connectors: validateJsonSchema (oneOf + discriminator)",
       "iterations": 50,
-      "min_ms": 0.008,
+      "min_ms": 0.009,
       "p50_ms": 0.009,
-      "p95_ms": 0.013,
-      "mean_ms": 0.01,
-      "max_ms": 0.022,
-      "ops_per_sec": 104585.7
+      "p95_ms": 0.015,
+      "mean_ms": 0.014,
+      "max_ms": 0.215,
+      "ops_per_sec": 72184.8
     },
     {
       "name": "@quiescent/connectors: renderStructuredMarkdown",
       "iterations": 50,
       "min_ms": 0.005,
       "p50_ms": 0.005,
-      "p95_ms": 0.006,
+      "p95_ms": 0.007,
       "mean_ms": 0.005,
-      "max_ms": 0.011,
-      "ops_per_sec": 197153.1
+      "max_ms": 0.01,
+      "ops_per_sec": 191331.2
     },
     {
       "name": "@quiescent/agent-routes: handleLiveSearchRequest (wiki + mock connector)",
       "iterations": 50,
-      "min_ms": 1.383,
-      "p50_ms": 1.444,
-      "p95_ms": 1.817,
-      "mean_ms": 1.529,
-      "max_ms": 1.998,
-      "ops_per_sec": 654
+      "min_ms": 1.373,
+      "p50_ms": 1.397,
+      "p95_ms": 1.834,
+      "mean_ms": 1.488,
+      "max_ms": 2.715,
+      "ops_per_sec": 672.2
     },
     {
       "name": "@quiescent/agent-routes: handleConnectorWriteRequest (auth + schema + exec)",
       "iterations": 50,
-      "min_ms": 0.095,
-      "p50_ms": 0.107,
-      "p95_ms": 0.174,
-      "mean_ms": 0.117,
-      "max_ms": 0.199,
-      "ops_per_sec": 8570.4
+      "min_ms": 0.09,
+      "p50_ms": 0.104,
+      "p95_ms": 0.164,
+      "mean_ms": 0.111,
+      "max_ms": 0.221,
+      "ops_per_sec": 8976.6
     }
   ]
 }

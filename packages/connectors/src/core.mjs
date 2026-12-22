@@ -421,6 +421,7 @@ export function createConnectorClient({
       body = null,
       raw = false,
       binary = false,
+      returnHeaders = false,
       maxBytes = 5 * 1024 * 1024,
       timeoutMs = 15_000,
       redirect = "error",
@@ -503,9 +504,10 @@ export function createConnectorClient({
       return res.text();
     }
     if (res.status === 204) {
-      return null;
+      return returnHeaders ? { data: null, headers: res.headers } : null;
     }
-    return res.json();
+    const data = await res.json();
+    return returnHeaders ? { data, headers: res.headers } : data;
   }
 
   return {
@@ -514,4 +516,155 @@ export function createConnectorClient({
     tokenSource,
     request,
   };
+}
+
+/**
+ * Collect O(1) headline stats from any list of pluggable Quiescent connectors.
+ * Connectors without a `stats()` method are skipped; failing or timed-out
+ * connectors are isolated into `degraded_sources` without failing the call.
+ */
+export async function collectConnectorStats(connectors = [], { timeoutMs = 2500 } = {}) {
+  const updatedAt = new Date().toISOString();
+  const list = Array.isArray(connectors) ? connectors.filter((c) => typeof c?.stats === "function") : [];
+
+  const settled = await Promise.all(
+    list.map(async (connector) => {
+      const source = String(connector.source || connector.name || "connector").toLowerCase();
+      let timer;
+      try {
+        const result = await Promise.race([
+          connector.stats({ timeoutMs }),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`stats timeout after ${timeoutMs}ms`)), timeoutMs);
+          }),
+        ]);
+        const counts = result && typeof result.counts === "object" && result.counts !== null ? result.counts : {};
+        return {
+          ok: result?.status !== "degraded",
+          source,
+          entry: {
+            source,
+            status: result?.status === "degraded" ? "degraded" : "ok",
+            counts,
+            updatedAt: result?.updatedAt || updatedAt,
+          },
+        };
+      } catch {
+        return {
+          ok: false,
+          source,
+          entry: { source, status: "degraded", counts: {}, updatedAt },
+        };
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }),
+  );
+
+  const stats = {};
+  const degraded_sources = [];
+  for (const item of settled) {
+    stats[item.source] = item.entry;
+    if (!item.ok) degraded_sources.push(item.source);
+  }
+  return { stats, degraded_sources, updatedAt };
+}
+
+/** Great-circle distance in meters between two WGS84 coordinates. */
+export function haversineMeters(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6_371_000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function normLower(v) {
+  return typeof v === "string" ? v.trim().toLowerCase() : "";
+}
+
+function matchPersonEdge(wikiNode, connNode) {
+  if (wikiNode.type !== "Person") return null;
+  const wp = wikiNode.properties || {};
+  const cp = connNode.properties || {};
+  const wikiImmichId = normLower(wp.immich_person_id || wp.immichPersonId);
+  const connImmichIds = [
+    normLower(cp.immichPersonId || cp.immich_person_id),
+    ...(Array.isArray(cp.personIds) ? cp.personIds.map(normLower) : []),
+  ].filter(Boolean);
+  if (wikiImmichId && connImmichIds.includes(wikiImmichId)) {
+    return { type: "Depicts", properties: { match: "immich_person_id" } };
+  }
+  const wikiName = normLower(wikiNode.label);
+  const connNames = [
+    normLower(cp.personName),
+    ...(Array.isArray(cp.people) ? cp.people.map((p) => normLower(typeof p === "string" ? p : p?.name)) : []),
+  ].filter(Boolean);
+  if (wikiName && connNames.includes(wikiName)) {
+    return { type: "Depicts", properties: { match: "person_name" } };
+  }
+  return null;
+}
+
+function matchPlaceOrHomeEdge(wikiNode, connNode) {
+  if (wikiNode.type !== "Home" && wikiNode.type !== "Place") return null;
+  const wp = wikiNode.properties || {};
+  const cp = connNode.properties || {};
+  const wLat = Number(wp.lat ?? wp.geo?.lat);
+  const wLon = Number(wp.lon ?? wp.lng ?? wp.geo?.lon ?? wp.geo?.lng);
+  const cLat = Number(cp.latitude ?? cp.lat);
+  const cLon = Number(cp.longitude ?? cp.lon ?? cp.lng);
+  const radius = Number(wp.radius_m ?? wp.geo?.radius_m ?? 250);
+  if (Number.isFinite(wLat) && Number.isFinite(wLon) && Number.isFinite(cLat) && Number.isFinite(cLon)) {
+    if (haversineMeters(wLat, wLon, cLat, cLon) <= radius) {
+      return { type: "TakenAt", properties: { match: "geofence" } };
+    }
+  }
+  const wCity = normLower(wp.city);
+  const cCity = normLower(cp.city);
+  if (wCity && cCity && wCity === cCity) {
+    return { type: "TakenAt", properties: { match: "city" } };
+  }
+  return null;
+}
+
+export const DEFAULT_ENTITY_MATCHERS = [matchPersonEdge, matchPlaceOrHomeEdge];
+
+/**
+ * Project pluggable cross-source edges from connector nodes onto wiki entity
+ * nodes (e.g., `PhotoAsset --Depicts--> Person`, `PhotoAsset --TakenAt--> Home`).
+ * Never mutates wiki node boundaries.
+ */
+export function projectEntityLinks(wikiGraph, connectorNodes = [], { matchers = DEFAULT_ENTITY_MATCHERS } = {}) {
+  const wikiNodes = Array.isArray(wikiGraph?.nodes) ? wikiGraph.nodes : [];
+  const edges = [];
+  const seen = new Set();
+
+  for (const connNode of Array.isArray(connectorNodes) ? connectorNodes : []) {
+    if (!connNode?.id) continue;
+    const source = normLower(connNode.properties?.source || connNode.provenance?.source) || "connector";
+    for (const wikiNode of wikiNodes) {
+      if (!wikiNode?.id || wikiNode.id === connNode.id) continue;
+      for (const matcher of matchers) {
+        const hit = matcher(wikiNode, connNode);
+        if (!hit?.type) continue;
+        const edge = toConnectorGraphEdge({
+          connector: source,
+          from: connNode.id,
+          to: wikiNode.id,
+          type: hit.type,
+          properties: { source, ...(hit.properties || {}) },
+          provenancePath: connNode.provenance?.path || connNode.id,
+        });
+        if (!seen.has(edge.id)) {
+          seen.add(edge.id);
+          edges.push(edge);
+        }
+      }
+    }
+  }
+  return edges.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }

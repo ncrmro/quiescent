@@ -265,3 +265,68 @@ export function buildPointInTimeSubgraphQuery({
     `ORDER BY n.id;`,
   ].join("\n");
 }
+
+/**
+ * Build a connector-agnostic DuckDB/Parquet SQL query that computes per-node
+ * neighbor counts grouped by neighbor `source` and `edge_type`.
+ *
+ * Works against current (`tx_to_time IS NULL`) or point-in-time (`txTime`) rows.
+ */
+export function buildNodeRollupSql({
+  branch = "main",
+  txTime = null,
+  validTime = txTime,
+  basePath = ".",
+  sources = null,
+  nodeId = null,
+} = {}) {
+  const nodesFile = resolveTableFile("nodes", basePath);
+  const edgesFile = resolveTableFile("edges", basePath);
+  const br = sqlQuote(branch);
+
+  const activeNodeWhere = txTime
+    ? buildTimeFilter({ alias: "n", branch, txTime, validTime })
+    : `n.branch = ${br} AND n.tx_to_time IS NULL`;
+  const activeEdgeWhere = txTime
+    ? buildTimeFilter({ alias: "e", branch, txTime, validTime })
+    : `e.branch = ${br} AND e.tx_to_time IS NULL`;
+
+  const sourceClauses = buildSourceAndTypeWhereClauses({ alias: "n", sources });
+  const extraNodeWhere =
+    sourceClauses.length > 0 ? `\n    AND ${sourceClauses.join("\n    AND ")}` : "";
+  const nodeFilter = nodeId ? `\n  WHERE l.node_id = ${sqlQuote(nodeId)}` : "";
+
+  return [
+    `WITH active_nodes AS (`,
+    `  SELECT`,
+    `    n.id,`,
+    `    LOWER(COALESCE(NULLIF(json_extract_string(n.properties_json, '$.source'), ''), NULLIF(json_extract_string(n.properties_json, '$.connector'), ''), 'wiki')) AS source`,
+    `  FROM read_parquet(${sqlQuote(nodesFile)}) n`,
+    `  WHERE ${activeNodeWhere}${extraNodeWhere}`,
+    `),`,
+    `active_edges AS (`,
+    `  SELECT e.from_id, e.to_id, e.type`,
+    `  FROM read_parquet(${sqlQuote(edgesFile)}) e`,
+    `  WHERE ${activeEdgeWhere}`,
+    `),`,
+    `links AS (`,
+    `  SELECT e.from_id AS node_id, nb.id AS neighbor_id, nb.source AS neighbor_source, e.type AS edge_type`,
+    `  FROM active_edges e`,
+    `  JOIN active_nodes nb ON nb.id = e.to_id`,
+    `  JOIN active_nodes self_n ON self_n.id = e.from_id`,
+    `  UNION`,
+    `  SELECT e.to_id AS node_id, nb.id AS neighbor_id, nb.source AS neighbor_source, e.type AS edge_type`,
+    `  FROM active_edges e`,
+    `  JOIN active_nodes nb ON nb.id = e.from_id`,
+    `  JOIN active_nodes self_n ON self_n.id = e.to_id`,
+    `)`,
+    `SELECT`,
+    `  l.node_id,`,
+    `  l.neighbor_source,`,
+    `  l.edge_type,`,
+    `  COUNT(DISTINCT l.neighbor_id) AS link_count`,
+    `FROM links l${nodeFilter}`,
+    `GROUP BY l.node_id, l.neighbor_source, l.edge_type`,
+    `ORDER BY l.node_id, l.neighbor_source, l.edge_type;`,
+  ].join("\n");
+}
