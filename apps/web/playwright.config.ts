@@ -23,7 +23,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `node node_modules/.bin/astro dev --host 127.0.0.1 --port ${PORT}`,
+    command: `pnpm exec astro dev --host 127.0.0.1 --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/demo`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -28,7 +28,7 @@ jobs:
       - run: pnpm --filter @quiescent/web run build
       - run: pnpm run bench:release
       - run: pnpm run bench:check
-      - uses: actions/upload-artifact@v3
+      - uses: https://git.ncrmro.com/gh/actions-upload-artifact@v4
         with:
           name: release-benchmarks
           path: |
