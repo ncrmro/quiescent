@@ -15,6 +15,58 @@ const MOUNT_TYPE_MAP = {
   MKT: "MarketingCampaign",
 };
 
+export function defaultFoundryMounts(owner = "ncrmro") {
+  const workbenchSchema =
+    "https://git.ncrmro.com/ncrmro/agents/src/branch/main/schemas/eval-workbench/workbench-manifest.schema.json";
+  return [
+    {
+      prefix: "RQ",
+      dir: "Research",
+      repo: `${owner}/research`,
+      ref: "main",
+      entry: "questions/{id}-*/findings.md",
+      fallbackEntry: "questions/{id}-*/question.md",
+      pages: "https://pages.ncrmro.com/{repo}/{id}/",
+      workbenchSchema,
+    },
+    {
+      prefix: "PRD",
+      dir: "Product",
+      repo: `${owner}/product`,
+      ref: "main",
+      entry: "prds/{id}-*/prd.md",
+      pages: "https://pages.ncrmro.com/{repo}/{id}/",
+    },
+    {
+      prefix: "WK",
+      dir: "Workshop",
+      repo: `${owner}/workshop`,
+      ref: "main",
+      entry: "projects/*/project.yaml",
+      pages: "https://pages.ncrmro.com/{repo}/{id}/",
+      workbenchSchema,
+    },
+    {
+      prefix: "EV",
+      dir: "Evals",
+      repo: `${owner}/evals`,
+      ref: "main",
+      entry: "tasks/*/*/README.md",
+      pages: "https://pages.ncrmro.com/{repo}/{id}/",
+      workbenchSchema,
+    },
+    {
+      prefix: "MKT",
+      dir: "Marketing",
+      repo: `${owner}/marketing`,
+      ref: "main",
+      entry: "*/{id}-*/brief.md",
+      pages: "https://pages.ncrmro.com/{repo}/{id}/",
+      workbenchSchema,
+    },
+  ];
+}
+
 const FRONTMATTER_EDGE_MAP = {
   person: "Participant",
   organization: "InOrganization",
@@ -153,18 +205,43 @@ export function validateGraph(graph) {
   return errors;
 }
 
-/**
- * Scan a wiki directory + onto.json mounts into a canonical sorted QuiescentGraph.
- */
-export function scanWiki(wikiDir, { repoName = "ncrmro/wiki" } = {}) {
-  const absDir = path.resolve(wikiDir);
-  const ontoPath = path.join(absDir, "onto.json");
-  const onto = fs.existsSync(ontoPath)
-    ? JSON.parse(fs.readFileSync(ontoPath, "utf8"))
-    : { root: "Person:nicholas-romero", mounts: [] };
+function inferRootNode(absDir) {
+  const personDir = path.join(absDir, "Person");
+  if (fs.existsSync(personDir) && fs.statSync(personDir).isDirectory()) {
+    const files = fs
+      .readdirSync(personDir, { withFileTypes: true })
+      .filter((f) => f.isFile() && f.name.endsWith(".md"))
+      .map((f) => f.name)
+      .sort();
+    for (const fileName of files) {
+      const raw = fs.readFileSync(path.join(personDir, fileName), "utf8");
+      const { frontmatter } = parseFrontmatter(raw);
+      if (frontmatter.root === "true" || frontmatter.root === true) {
+        return `Person:${slugify(fileName.replace(/\.md$/, ""))}`;
+      }
+    }
+  }
+  return "Person:nicholas-romero";
+}
 
-  const root = onto.root || "Person:nicholas-romero";
-  const mounts = Array.isArray(onto.mounts) ? onto.mounts : [];
+/**
+ * Scan a wiki directory into a canonical sorted QuiescentGraph using implicit
+ * conventions (with optional overrides via options or quiescent.policy.json).
+ */
+export function scanWiki(wikiDir, { repoName = "ncrmro/wiki", root: rootOpt, mounts: mountsOpt } = {}) {
+  const absDir = path.resolve(wikiDir);
+  const owner = repoName.split("/")[0] || "ncrmro";
+  const policyPath = path.join(absDir, "quiescent.policy.json");
+  const policy = fs.existsSync(policyPath)
+    ? JSON.parse(fs.readFileSync(policyPath, "utf8"))
+    : {};
+
+  const root = rootOpt || policy.graph?.root || inferRootNode(absDir);
+  const mounts = Array.isArray(mountsOpt)
+    ? mountsOpt
+    : Array.isArray(policy.graph?.mounts)
+      ? policy.graph.mounts
+      : defaultFoundryMounts(owner);
   const mountByPrefix = new Map(mounts.map((m) => [m.prefix, m]));
   const mountPrefixes = mounts.map((m) => m.prefix).filter(Boolean);
   const mountRe = mountPrefixes.length
